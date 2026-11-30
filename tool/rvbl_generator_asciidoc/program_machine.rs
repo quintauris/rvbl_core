@@ -7,7 +7,7 @@ mod templates;
 
 use clap::Parser;
 use log::error;
-use rvbl_model::{argument, interface::Generator, loader, model::Machine};
+use rvbl_model::{argument, interface::Generator, loader, model::machine::Machine};
 use std::{collections::HashSet, path::PathBuf, process::ExitCode};
 
 fn main() -> ExitCode {

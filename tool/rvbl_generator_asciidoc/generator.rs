@@ -8,7 +8,7 @@ use std::io::{BufWriter, Result, Write};
 use std::path::PathBuf;
 
 use rvbl_model::interface::Generator;
-use rvbl_model::model::{self, Described};
+use rvbl_model::model::{self, description::Described};
 
 use crate::templates;
 
@@ -33,9 +33,9 @@ impl Default for AsciiDocGenerator {
 impl AsciiDocGenerator {
     fn addressables(
         self: &AsciiDocGenerator,
-        addressables: &HashMap<String, model::Addressable>,
-        peripheral: &model::Peripheral,
-        machine: &model::Machine,
+        addressables: &HashMap<String, model::addressable::Addressable>,
+        peripheral: &model::peripheral::Peripheral,
+        machine: &model::machine::Machine,
         writer: &mut BufWriter<File>,
         level: usize,
     ) -> Result<()> {
@@ -80,7 +80,7 @@ impl AsciiDocGenerator {
 
     fn parameters(
         self: &AsciiDocGenerator,
-        parameters: &HashMap<String, model::Parameter>,
+        parameters: &HashMap<String, model::parameter::Parameter>,
         writer: &mut BufWriter<File>,
         _level: usize,
     ) -> Result<()> {
@@ -108,7 +108,7 @@ impl AsciiDocGenerator {
 
     fn values(
         self: &AsciiDocGenerator,
-        values: &HashMap<String, model::Value>,
+        values: &HashMap<String, model::value::Value>,
         writer: &mut BufWriter<File>,
         _level: usize,
     ) -> Result<()> {
@@ -127,10 +127,10 @@ impl AsciiDocGenerator {
 
     fn registers(
         self: &AsciiDocGenerator,
-        registers: &HashMap<String, model::Referenceable<model::Register>>,
-        addressable: &model::Addressable,
-        peripheral: &model::Peripheral,
-        machine: &model::Machine,
+        registers: &HashMap<String, model::referenceable::Referenceable<model::register::Register>>,
+        addressable: &model::addressable::Addressable,
+        peripheral: &model::peripheral::Peripheral,
+        machine: &model::machine::Machine,
         writer: &mut BufWriter<File>,
         level: usize,
     ) -> Result<()> {
@@ -250,8 +250,8 @@ impl AsciiDocGenerator {
 
     fn peripheral(
         self: &AsciiDocGenerator,
-        peripheral: &model::Peripheral,
-        machine: &model::Machine,
+        peripheral: &model::peripheral::Peripheral,
+        machine: &model::machine::Machine,
         writer: &mut BufWriter<File>,
     ) -> Result<()> {
         templates::section(
@@ -272,7 +272,7 @@ impl AsciiDocGenerator {
                         Err(_) => None,
                     })
                     .map(|a| a.clone())
-                    .collect::<HashMap<String, model::Addressable>>(),
+                    .collect::<HashMap<String, model::addressable::Addressable>>(),
                 peripheral,
                 machine,
                 writer,
@@ -291,8 +291,8 @@ impl AsciiDocGenerator {
     #[allow(unused)]
     pub fn generate_peripheral(
         &self,
-        peripheral: &model::Peripheral,
-        machine: &model::Machine,
+        peripheral: &model::peripheral::Peripheral,
+        machine: &model::machine::Machine,
     ) -> Result<()> {
         let file = File::create("model.adoc")?;
         let mut writer = BufWriter::new(file);
@@ -303,10 +303,10 @@ impl AsciiDocGenerator {
     #[allow(unused)]
     pub fn generate_register_set(
         &self,
-        registers: &HashMap<String, model::Referenceable<model::Register>>,
-        addressable: &model::Addressable,
-        peripheral: &model::Peripheral,
-        machine: &model::Machine,
+        registers: &HashMap<String, model::referenceable::Referenceable<model::register::Register>>,
+        addressable: &model::addressable::Addressable,
+        peripheral: &model::peripheral::Peripheral,
+        machine: &model::machine::Machine,
     ) -> Result<()> {
         let file = File::create("model.adoc")?;
         let mut writer = BufWriter::new(file);
@@ -316,7 +316,7 @@ impl AsciiDocGenerator {
 }
 
 impl Generator for AsciiDocGenerator {
-    fn generate(&self, machine: &model::Machine) -> Result<()> {
+    fn generate(&self, machine: &model::machine::Machine) -> Result<()> {
         let file = File::create("model.adoc").unwrap();
         let mut writer = BufWriter::new(file);
 
@@ -346,7 +346,7 @@ impl Generator for AsciiDocGenerator {
         Ok(())
     }
 
-    fn byproducts(&self, _machine: &model::Machine) -> Vec<PathBuf> {
+    fn byproducts(&self, _machine: &model::machine::Machine) -> Vec<PathBuf> {
         return vec![PathBuf::from("model.adoc")];
     }
 }

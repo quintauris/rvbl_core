@@ -9,7 +9,7 @@ use clap::Parser;
 use log::error;
 use rvbl_model::{
     argument, loader,
-    model::{Machine, Peripheral},
+    model::{machine::Machine, peripheral::Peripheral},
 };
 use std::{
     collections::{HashMap, HashSet},

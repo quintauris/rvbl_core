@@ -76,7 +76,7 @@ pub fn parse_expression(text: &str) -> i64 {
                 panic!(
                     "Expression result from '{}' not convertible to integer",
                     text
-                );
+                )
             }
         }
         Err(e) => panic!("Unable to evaluate expression '{}': {e}", text),

@@ -27,7 +27,7 @@ impl Default for LinkerGenerator<'_> {
 }
 
 impl Generator for LinkerGenerator<'_> {
-    fn generate(&self, machine: &model::Machine) -> Result<()> {
+    fn generate(&self, machine: &model::machine::Machine) -> Result<()> {
         for toolchain in self.toolchains {
             let file = File::create(format!("memory.{}.ld", toolchain.0)).unwrap();
             let mut writer = BufWriter::new(file);
@@ -50,7 +50,7 @@ impl Generator for LinkerGenerator<'_> {
         Ok(())
     }
 
-    fn byproducts(&self, _machine: &model::Machine) -> Vec<PathBuf> {
+    fn byproducts(&self, _machine: &model::machine::Machine) -> Vec<PathBuf> {
         return self
             .toolchains
             .map(|t| PathBuf::from(format!("memory.{}.ld", t.0)))

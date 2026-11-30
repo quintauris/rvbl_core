@@ -13,7 +13,7 @@ use std::{format, vec};
 
 const DEFAULT_PARAMETER_VALUE: &'static str = "0";
 
-fn machine_header(machine: &model::Machine) -> Result<()> {
+fn machine_header(machine: &model::machine::Machine) -> Result<()> {
     let file = File::create("include/rvbl/machine/rvbl_machine.h").unwrap();
     let mut writer = BufWriter::new(file);
     let peripheral_types: HashSet<String> = machine
@@ -94,7 +94,7 @@ fn machine_header(machine: &model::Machine) -> Result<()> {
     Ok(())
 }
 
-fn configuration_header(machine: &model::Machine) -> Result<()> {
+fn configuration_header(machine: &model::machine::Machine) -> Result<()> {
     let file = File::create("include/rvbl/machine/rvbl_configuration.h").unwrap();
     let mut writer = BufWriter::new(file);
 
@@ -155,7 +155,7 @@ fn configuration_header(machine: &model::Machine) -> Result<()> {
     Ok(())
 }
 
-fn machine_instances_source(machine: &model::Machine) -> Result<()> {
+fn machine_instances_source(machine: &model::machine::Machine) -> Result<()> {
     let file = File::create("source/rvbl_machine_instances.c").unwrap();
     let mut writer = BufWriter::new(file);
 
@@ -216,11 +216,11 @@ fn machine_instances_source(machine: &model::Machine) -> Result<()> {
 }
 
 fn peripheral_header_register(
-    register: (&String, &model::Register),
-    addressable: (&String, &model::Addressable),
-    peripheral: &model::Peripheral,
+    register: (&String, &model::register::Register),
+    addressable: (&String, &model::addressable::Addressable),
+    peripheral: &model::peripheral::Peripheral,
     peripheral_type: &String,
-    machine: &model::Machine,
+    machine: &model::machine::Machine,
     mut writer: &mut BufWriter<File>,
 ) -> Result<()> {
     let mut bit_fields: Vec<(String, String, u32, u32)> = vec![];
@@ -397,7 +397,7 @@ fn peripheral_header_register(
     )?;
 
     match register.1.resolve_class(addressable.1) {
-        model::RegisterClass::MemoryMapped => templates::memory_mapped_register(
+        model::register::RegisterClass::MemoryMapped => templates::memory_mapped_register(
             &mut writer,
             "=".repeat(4).as_str(),
             &peripheral.name,
@@ -414,7 +414,7 @@ fn peripheral_header_register(
             &indexing_upper_bound,
             indexing_stride,
         ),
-        model::RegisterClass::ControlStatus => templates::control_status_register(
+        model::register::RegisterClass::ControlStatus => templates::control_status_register(
             &mut writer,
             "=".repeat(4).as_str(),
             &peripheral.name,
@@ -438,7 +438,10 @@ fn peripheral_header_register(
     Ok(())
 }
 
-fn peripheral_header(peripheral: &model::Peripheral, machine: &model::Machine) -> Result<()> {
+fn peripheral_header(
+    peripheral: &model::peripheral::Peripheral,
+    machine: &model::machine::Machine,
+) -> Result<()> {
     let peripheral_type = format!("rvbl_{}_t", peripheral.name);
     let file = File::create(format!("include/rvbl/machine/rvbl_{}.h", peripheral.name)).unwrap();
     let mut writer = BufWriter::new(file);
@@ -512,7 +515,7 @@ fn peripheral_header(peripheral: &model::Peripheral, machine: &model::Machine) -
                 })
             {
                 match register.resolve_class(addressable.1) {
-                    model::RegisterClass::MemoryMapped => peripheral_header_register(
+                    model::register::RegisterClass::MemoryMapped => peripheral_header_register(
                         (name, register),
                         addressable,
                         peripheral,
@@ -520,7 +523,7 @@ fn peripheral_header(peripheral: &model::Peripheral, machine: &model::Machine) -
                         machine,
                         &mut writer,
                     ),
-                    model::RegisterClass::ControlStatus => peripheral_header_register(
+                    model::register::RegisterClass::ControlStatus => peripheral_header_register(
                         (name, register),
                         addressable,
                         peripheral,
@@ -547,7 +550,7 @@ fn peripheral_header(peripheral: &model::Peripheral, machine: &model::Machine) -
 pub struct CGenerator {}
 
 impl Generator for CGenerator {
-    fn generate(&self, machine: &model::Machine) -> Result<()> {
+    fn generate(&self, machine: &model::machine::Machine) -> Result<()> {
         create_dir_all("include/rvbl/machine")?;
         create_dir_all("source")?;
 
@@ -566,7 +569,7 @@ impl Generator for CGenerator {
         Ok(())
     }
 
-    fn byproducts(&self, machine: &model::Machine) -> Vec<PathBuf> {
+    fn byproducts(&self, machine: &model::machine::Machine) -> Vec<PathBuf> {
         let mut paths: HashSet<String> = [].into();
 
         paths.insert("include/rvbl/machine/rvbl_machine.h".to_string());

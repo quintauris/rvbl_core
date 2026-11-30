@@ -15,7 +15,7 @@ pub trait MemoryLayoutTemplate {
     fn entry(
         &self,
         writer: &mut BufWriter<File>,
-        region: (&String, &model::Addressable),
+        region: (&String, &model::addressable::Addressable),
     ) -> Result<()>;
     fn close(&self, writer: &mut BufWriter<File>) -> Result<()>;
 }
@@ -47,7 +47,7 @@ impl MemoryLayoutTemplate for Gnu {
     fn entry(
         &self,
         writer: &mut BufWriter<File>,
-        region: (&String, &model::Addressable),
+        region: (&String, &model::addressable::Addressable),
     ) -> Result<()> {
         writeln!(
             writer,
@@ -80,7 +80,7 @@ impl MemoryLayoutTemplate for Iar {
     fn entry(
         &self,
         writer: &mut BufWriter<File>,
-        region: (&String, &model::Addressable),
+        region: (&String, &model::addressable::Addressable),
     ) -> Result<()> {
         writeln!(
             writer,
@@ -108,7 +108,7 @@ impl MemoryLayoutTemplate for Tasking {
     fn entry(
         &self,
         writer: &mut BufWriter<File>,
-        region: (&String, &model::Addressable),
+        region: (&String, &model::addressable::Addressable),
     ) -> Result<()> {
         writeln!(
             writer,
