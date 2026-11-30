@@ -722,16 +722,6 @@ Indexing allows (possibly multi-dimensional) array-based instantiation of model 
 |===
 |Name |Type |Expression |Default value |Description
 
-|`layout`
-|string
-|No
-|__Mandatory__
-|Determines disposition of elements in each dimension (`_index`es are zero-based):
-
- `rows` assumes row-based (elements in inner-most dimension next to each other) layout of elements, where the following formula determines the position, in bytes, of each array element: `<dim0_stride>*<dim0_index> + <dim1_stride>*<dim1_index> + ... + <dimN_stride>*<dimN_index>`
-
- `columns` assumes column-based (elements in outer-most dimension next to each other) layout of elements, where the following formula determines the position, in bytes of each array element: `<dimN_stride>*<dim0_index> + <dimN-1_stride>*<dim1_index> + ... + <dim0_stride>*<dimN_index>`
-
 |`dimensions`
 |array
 |N/A
@@ -771,12 +761,11 @@ Indexing allows (possibly multi-dimensional) array-based instantiation of model 
 
 === Constraints
 
-ctr_indx_001:: `layout` must be one of `rows` or `columns`
-ctr_indx_002:: `dimensions/__dimension-index__/name` shall conform to <<_identifier>>
-ctr_indx_003:: `dimensions/__dimension-index__/ranges` must contain one or more elements
-ctr_indx_004:: `dimensions/__dimension-index__/ranges/__array-index__/lower` must evaluate to an unsigned integer number
-ctr_indx_005:: `dimensions/__dimension-index__/ranges/__array-index__/upper` must evaluate to an unsigned integer number equal to or higher than `dimensions/__dimension-index__/ranges/__array-index__/lower`
-ctr_indx_006:: elements `dimensions/__dimension-index__/ranges` shall not overlap among them
+ctr_indx_001:: `dimensions/__dimension-index__/name` shall conform to <<_identifier>>
+ctr_indx_002:: `dimensions/__dimension-index__/ranges` must contain one or more elements
+ctr_indx_003:: `dimensions/__dimension-index__/ranges/__array-index__/lower` must evaluate to an unsigned integer number
+ctr_indx_004:: `dimensions/__dimension-index__/ranges/__array-index__/upper` must evaluate to an unsigned integer number equal to or higher than `dimensions/__dimension-index__/ranges/__array-index__/lower`
+ctr_indx_005:: elements `dimensions/__dimension-index__/ranges` shall not overlap among them
 
 == Field
 

@@ -6,13 +6,6 @@
     "title": "Indexing",
     "type": "object",
     "properties": {
-        "layout": {
-            "type": "string",
-            "enum": [
-                "rows",
-                "columns"
-            ]
-        },
         "description": {
             "$ref": "description.schema.json"
         },
@@ -53,5 +46,8 @@
         "vendor": {
             "$ref": "vendor.schema.json"
         }
-    }
+    },
+    "required": [
+        "dimensions"
+    ]
 }

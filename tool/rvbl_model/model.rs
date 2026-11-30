@@ -223,14 +223,6 @@ impl Field {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
-pub enum IndexingLayout {
-    #[serde(rename = "rows")]
-    Rows,
-    #[serde(rename = "columns")]
-    Columns,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct IndexingList {
     pub name: String,
     pub start: String,
@@ -279,15 +271,9 @@ impl IndexingDimension {
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Indexing {
-    pub layout: Option<IndexingLayout>,
+    pub description: Option<Description>,
     pub dimensions: Vec<IndexingDimension>,
-}
-
-impl Indexing {
-    #[allow(unused)]
-    pub fn resolve_layout(&self) -> IndexingLayout {
-        self.layout.clone().unwrap_or(IndexingLayout::Rows)
-    }
+    pub vendor: Option<Vendor>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -1214,7 +1200,7 @@ mod tests {
         let mut register = REGISTER.clone();
 
         register.indexing = Some(Indexing {
-            layout: None,
+            description: None,
             dimensions: vec![IndexingDimension {
                 name: String::from("dim0"),
                 stride: Some(String::from("8")),
@@ -1223,6 +1209,7 @@ mod tests {
                     upper: "1".into(),
                 }],
             }],
+            vendor: None,
         });
 
         match &register.indexing {
@@ -1236,7 +1223,7 @@ mod tests {
         }
 
         register.indexing = Some(Indexing {
-            layout: None,
+            description: None,
             dimensions: vec![IndexingDimension {
                 name: String::from("dim0"),
                 stride: None,
@@ -1245,6 +1232,7 @@ mod tests {
                     upper: "1".into(),
                 }],
             }],
+            vendor: None,
         });
 
         match &register.indexing {
@@ -1256,29 +1244,6 @@ mod tests {
             }
             None => unreachable!(),
         }
-    }
-
-    #[test]
-    fn test_indexing_resolve_layout() {
-        let mut indexing = Indexing {
-            layout: None,
-            dimensions: vec![IndexingDimension {
-                name: String::from("dim0"),
-                stride: None,
-                ranges: vec![IndexingDimensionRange {
-                    lower: "0".into(),
-                    upper: "1".into(),
-                }],
-            }],
-        };
-
-        assert!(matches!(indexing.resolve_layout(), IndexingLayout::Rows));
-
-        indexing.layout = Some(IndexingLayout::Columns);
-        assert!(matches!(indexing.resolve_layout(), IndexingLayout::Columns));
-
-        indexing.layout = Some(IndexingLayout::Rows);
-        assert!(matches!(indexing.resolve_layout(), IndexingLayout::Rows));
     }
 
     #[test]
