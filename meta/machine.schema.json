@@ -86,6 +86,23 @@
         },
         "license": {
             "type": "string"
+        },
+        "mappings": {
+            "type": "object",
+            "properties": {
+                "reset_values": {
+                    "patternProperties": {
+                        ".+": {
+                            "type": "object",
+                            "patternProperties": {
+                                ".+": {
+                                    "$ref": "reset_value.schema.json"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "required": [

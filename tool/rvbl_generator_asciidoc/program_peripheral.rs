@@ -46,6 +46,7 @@ fn main() -> ExitCode {
                 peripherals: HashMap::new(),
                 overlappings: None,
                 reset_types: None,
+                mappings: None,
                 parameters: HashMap::new(),
                 vendor: None,
                 license: None,

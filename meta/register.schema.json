@@ -69,22 +69,7 @@
             ]
         },
         "on_reset": {
-            "type": "object",
-            "patternProperties": {
-                ".+": {
-                    "value": {
-                        "type": "string",
-                        "pattern": "^[01]+$"
-                    },
-                    "mask": {
-                        "type": "string",
-                        "pattern": "^[01]+$"
-                    },
-                    "required": [
-                        "value"
-                    ]
-                }
-            }
+            "$ref": "reset_value.schema.json"
         },
         "indexing": {
             "$ref": "indexing.schema.json"

@@ -52,8 +52,10 @@ pub struct ResetType {
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct ResetAction {
+    pub description: Option<Description>,
     pub value: String,
     pub mask: Option<String>,
+    pub vendor: Option<Vendor>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -121,7 +123,7 @@ pub struct Field {
     pub ranges: Option<Vec<(String, String)>>,
     pub on_read: Option<FieldOnRead>,
     pub on_write: Option<FieldOnWrite>,
-    pub on_reset: Option<HashMap<String, FieldOnReset>>,
+    pub on_reset: Option<FieldOnReset>,
     pub read_policy: Option<FieldReadPolicy>,
     pub write_policy: Option<FieldWritePolicy>,
     pub hw_volatile: Option<bool>,
@@ -321,7 +323,7 @@ pub struct Register {
     pub fields: Option<HashMap<String, Referenceable<Field>>>,
     pub overlappings: Option<Overlappings>,
     pub access_policy: Option<RegisterAccessPolicy>,
-    pub on_reset: Option<HashMap<String, RegisterOnReset>>,
+    pub on_reset: Option<RegisterOnReset>,
     pub vendor: Option<Vendor>,
     pub indexing: Option<Indexing>,
 }
@@ -836,6 +838,11 @@ pub struct MachineOverlappings {
 }
 
 #[derive(Serialize, Deserialize, Debug)]
+pub struct MachineMappings {
+    pub reset_values: Option<HashMap<String, HashMap<String, ResetAction>>>,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
 pub struct Machine {
     pub name: String,
     pub meta_model_version: String,
@@ -847,6 +854,7 @@ pub struct Machine {
     pub peripherals: HashMap<String, Referenceable<Peripheral>>,
     pub overlappings: Option<MachineOverlappings>,
     pub reset_types: Option<HashMap<String, ResetType>>,
+    pub mappings: Option<MachineMappings>,
     pub parameters: HashMap<String, Parameter>,
     pub vendor: Option<Vendor>,
     pub license: Option<String>,
@@ -938,6 +946,7 @@ mod tests {
         peripherals: HashMap::new(),
         overlappings: None,
         reset_types: None,
+        mappings: None,
         parameters: HashMap::new(),
         vendor: None,
         license: None,
@@ -1277,6 +1286,7 @@ mod tests {
             peripherals: HashMap::new(),
             overlappings: None,
             reset_types: None,
+            mappings: None,
             parameters: HashMap::new(),
             vendor: None,
             license: None,

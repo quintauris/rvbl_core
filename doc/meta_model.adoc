@@ -111,6 +111,20 @@ Decimal values will be rounded half toward zero.
 
 Undefined operations such as (modular) division by zero and overflow shall stop model parsing and report the error appropriately.
 
+== Selector
+
+Selectors identify one or more model elements as follows:
+
+* <<_peripheral>> <<_declaration>>(s) under <<_machine>> `declarations`
+* <<_peripheral>> <<_instance>>(s) under <<_machine>>  `peripherals`
+
+Using one of the following syntax variants:
+
+`@<peripheral_declaration_name>/<path>/<to>/<element>`:: Matches a single model element under a peripheral declaration
+`#<peripheral_instance_name>/<path>/<to>/<element>`:: Matches a single model element under a peripheral instance
+`r@<regex>`:: Matches all <<_peripheral>> <<_declaration>> model elements whose unique selector conforms to `<regex>`
+`r#<regex>`:: Matches all <<_peripheral>> <<_instance>> model elements whose unique selector conforms to `<regex>`
+
 == Machine
 
 Machine is the root meta-class, defining one or more peripherals sharing a global address space, which starts at `0`.
@@ -179,6 +193,30 @@ Machine is the root meta-class, defining one or more peripherals sharing a globa
 |`null`
 |Set of <<_reset_type>>s describing the machine's reset types
 
+|`mappings`
+|object
+|N/A
+|`null`
+|Set of machine-level mappings
+
+|`mappings/reset_values`
+|object
+|N/A
+|`null`
+|Set of machine-level <<_reset_value>> mappings
+
+|`mappings/reset_values/<selector>`
+|object
+|N/A
+|`null`
+|<<_register>> or <<_field>> selector
+
+|`mappings/reset_values/<selector>/<reset_type>`
+|object
+|N/A
+|`null`
+|<<_reset_type>> to map selected <<_register>>/<<_field>> <<_reset_value>> to
+
 |`parameters`
 |object
 |N/A
@@ -203,6 +241,8 @@ ctr_mach_006:: <<_parameter>> keys shall conform to <<_identifier>>
 ctr_mach_007:: All names under `overlappings/memory_map` shall reference valid <<_addressable>> names under `memory_map`
 ctr_mach_008:: All names under `overlappings/peripherals` shall reference valid <<_peripheral>> instance names under `peripherals`
 ctr_mach_009:: <<_reset_type>>s keys shall conform to <<_identifier>>
+ctr_mach_010:: `<selector>` in `mappings/reset_values/<selector>` shall conform to <<_selector>>
+ctr_mach_011:: `<reset_type>` in `mappings/reset_values/<selector>/<reset_type>` shall reference a valid <<_reset_type>> key under `reset_types`
 
 == Declaration
 
@@ -679,19 +719,7 @@ Registers are data instances within <<_addressable>>s. How individual registers 
 |object
 |N/A
 |`null`
-|Set of reset values/masks applicable to the register
-
-|`on_reset/__reset-type__/value`
-|string
-|No
-|__Mandatory__
-|Reset value applicable to the register for the named <<_reset_type>>
-
-|`on_reset/__reset-type__/mask`
-|string
-|No
-|All `1` s
-|Reset mask applicable (i.e. on reset `register = (register & ~reset_mask) \| (reset_value & reset_mask)`) to the register for the named <<_reset_type>>
+|Default <<_reset_value>> for the register, if not overriden by <<_machine>> `mappings/reset_values`
 
 |`indexing`
 |object
@@ -708,11 +736,8 @@ ctr_regs_003:: `offset` must evaluate to an unsigned integer number in the range
 ctr_regs_004:: <<_value>> keys shall conform to <<_identifier>>
 ctr_regs_005:: <<_field>> keys shall conform to <<_identifier>>
 ctr_regs_006:: All names under `overlappings` shall reference valid <<_field>> names under `fields`
-ctr_regs_007:: `on_reset/__reset-type__` shall reference a valid <<_reset_type>> defined at <<_machine>> level
-ctr_regs_008:: `on_reset/__reset-type__/value` shall be a valid unsigned integer <<_number>> of no more bits than `width` bits
-ctr_regs_009:: `on_reset/__reset-type__/mask` shall be a valid unsigned integer <<_number>> of no more bits than `width` bits
-ctr_regs_010:: `values` and `fields` shall not be defined together (i.e. both attributes are mutually exclusive)
-ctr_regs_011:: `access_policy` value shall be consistent with enclosing <<_addressable>> `read` and `write` attribute values
+ctr_regs_007:: `values` and `fields` shall not be defined together (i.e. both attributes are mutually exclusive)
+ctr_regs_008:: `access_policy` value shall be consistent with enclosing <<_addressable>> `read` and `write` attribute values
 
 == Indexing
 
@@ -843,19 +868,7 @@ Ignored if enclosing <<_register>> `access_policy` is `read_only`
 |object
 |N/A
 |`null`
-|Set of reset values/masks applicable to the field
-
-|`on_reset/__reset-type__/value`
-|string
-|No
-|__Mandatory__
-|Reset value applicable to the field for the named <<_reset_type>>
-
-|`on_reset/__reset-type__/mask`
-|string
-|No
-|All `1` s
-|Reset mask applicable (i.e. on reset `field = (field & ~reset_mask) \| (reset_value & reset_mask)`) to the field for the named <<_reset_type>>
+|Default <<_reset_value>> for the field, if not overriden by <<_machine>> `mappings/reset_values`
 
 |`write_policy`
 |string
@@ -880,13 +893,9 @@ ctr_fild_005:: `on_write` keys shall either conform to unsigned integer <<_numbe
 ctr_fild_006:: In `on_write` values `clear`, `set`, `toggle` and `modify` are mutually exclusive
 ctr_fild_007:: Each element of `ranges` must be a 2-element array of strings that evaluate to integer numbers
 ctr_fild_008:: If both `values` and `ranges` are defined, values in `values` must all be contained by `ranges`
-ctr_fild_009:: `on_reset/__reset-name__` shall reference a valid <<_reset_type>> defined at <<_machine>> level
-ctr_fild_010:: `on_reset/__reset-name__/value` shall be a valid unsigned integer <<_number>> of no more bits than `length` bits
-ctr_fild_011:: `on_reset/__reset-name__/mask` shall be a valid unsigned integer <<_number>> of no more bits than `length` bits
-ctr_fild_012:: `on_reset/__reset-name__` `value` and `mask` shall be consistent with enclosing <<_register>>'s `on_reset/__reset-name__` `value` and `mask`, if defined
-ctr_fild_013:: If `hw_volatile` is `true`, then the parent <<_register>> `hw_volatile` attribute shall be also `true`
-ctr_fild_014:: Sets of values defined by `read_values` and `values` shall be disjunct
-ctr_fild_015:: Sets of values defined by `write_values` and `values` shall be disjunct
+ctr_fild_009:: If `hw_volatile` is `true`, then the parent <<_register>> `hw_volatile` attribute shall be also `true`
+ctr_fild_010:: Sets of values defined by `read_values` and `values` shall be disjunct
+ctr_fild_011:: Sets of values defined by `write_values` and `values` shall be disjunct
 
 == Value
 
@@ -1057,3 +1066,29 @@ ctr_parm_003:: once evaluated, `value` must fit into the number of bits declared
 Types of reset applicable to the system (e.g. cold, warm, unexpected, etc.).
 
 Only <<_common_attributes>> and their constraints apply.
+
+== Reset Value
+
+Reset values applicable to a <<_register>> or <<_field>>.
+
+[cols="2,1,1,1,4"]
+|===
+|Name |Type |Expression |Default value |Description
+
+|`value`
+|string
+|No
+|__Mandatory__
+|Reset value applicable
+
+|`mask`
+|string
+|No
+|All `1` s
+|Reset mask applicable (i.e. on reset `x = (x & ~mask) \| (value & mask)`)
+|===
+
+=== Constraints
+
+ctr_regs_008:: `value` shall be a valid unsigned integer <<_number>> of no more bits than enclosing element bits (e.g. `width` for <<_register>>, `length` for <<_field>>)
+ctr_regs_009:: `mask` shall be a valid unsigned integer <<_number>> of no more bits than enclosing element bits (e.g. `width` for <<_register>>, `length` for <<_field>>)
