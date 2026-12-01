@@ -8,6 +8,7 @@ use rvbl_model::{argument, interface::Generator, loader, model::machine::Machine
 use std::{collections::HashSet, path::PathBuf, process::ExitCode};
 
 mod generator;
+mod targets;
 mod templates;
 
 fn main() -> ExitCode {

@@ -3,6 +3,7 @@
 // https://www.apache.org/licenses/LICENSE-2.0
 
 mod generator;
+mod targets;
 mod templates;
 
 use clap::Parser;

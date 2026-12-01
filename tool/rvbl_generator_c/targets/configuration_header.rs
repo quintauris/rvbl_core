@@ -1,0 +1,71 @@
+// Copyright 2026 Quintauris GmbH
+// Licensed under the Apache License, Version 2.0 (the "License").
+// https://www.apache.org/licenses/LICENSE-2.0
+
+use crate::templates;
+use rvbl_model::evaluator::parse_expression_option;
+use rvbl_model::model;
+use std::fs::File;
+use std::io::{BufWriter, Result, Write};
+use std::path::Path;
+
+pub fn generate(machine: &model::machine::Machine) -> Result<()> {
+    let file = File::create("include/rvbl/machine/rvbl_configuration.h").unwrap();
+    let mut writer = BufWriter::new(file);
+
+    templates::header_guard_begin(
+        &mut writer,
+        format!("configuration_{}", machine.name).as_str(),
+    )?;
+    templates::new_line(&mut writer)?;
+
+    templates::documentation_block(
+        &mut writer,
+        format!(
+            "= Configuration of machine {} =\nQuintauris GmbH\n:toc: left",
+            machine.name
+        )
+        .as_str(),
+    )?;
+    templates::new_line(&mut writer)?;
+
+    templates::include(&mut writer, Path::new("rvbl/type/rvbl_types.h"))?;
+    templates::new_line(&mut writer)?;
+
+    for (name, parameter) in machine.parameters.iter() {
+        match parameter.stage.as_str() {
+            "compile" => templates::machine_compile_parameter(
+                &mut writer,
+                "=".repeat(2).as_str(),
+                name.as_str(),
+                machine.name.as_str(),
+                parameter.class.as_str(),
+                parse_expression_option(&parameter.value)
+                    .to_string()
+                    .as_str(),
+            )?,
+            "link" => templates::machine_link_parameter(
+                &mut writer,
+                "=".repeat(2).as_str(),
+                name.as_str(),
+                machine.name.as_str(),
+                parameter.class.as_str(),
+            )?,
+            "run" => templates::machine_run_parameter(
+                &mut writer,
+                "=".repeat(2).as_str(),
+                name.as_str(),
+                machine.name.as_str(),
+                parameter.class.as_str(),
+            )?,
+            _ => (),
+        }
+    }
+
+    templates::new_line(&mut writer)?;
+    templates::header_guard_end(&mut writer, machine.name.as_str())?;
+
+    writer.flush()?;
+
+    Ok(())
+}

@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use rvbl_model::interface::Generator;
 use rvbl_model::model::{self, description::Described};
 
-use crate::templates;
+use crate::{targets, templates};
 
 pub struct AsciiDocGenerator {
     addressables_header: Vec<&'static str>,
@@ -31,7 +31,7 @@ impl Default for AsciiDocGenerator {
 }
 
 impl AsciiDocGenerator {
-    fn addressables(
+    pub fn addressables(
         self: &AsciiDocGenerator,
         addressables: &HashMap<String, model::addressable::Addressable>,
         peripheral: &model::peripheral::Peripheral,
@@ -78,7 +78,7 @@ impl AsciiDocGenerator {
         Ok(())
     }
 
-    fn parameters(
+    pub fn parameters(
         self: &AsciiDocGenerator,
         parameters: &HashMap<String, model::parameter::Parameter>,
         writer: &mut BufWriter<File>,
@@ -247,72 +247,6 @@ impl AsciiDocGenerator {
 
         Ok(())
     }
-
-    fn peripheral(
-        self: &AsciiDocGenerator,
-        peripheral: &model::peripheral::Peripheral,
-        machine: &model::machine::Machine,
-        writer: &mut BufWriter<File>,
-    ) -> Result<()> {
-        templates::section(
-            writer,
-            2,
-            format!("Peripheral {}", peripheral.name).as_str(),
-        )?;
-        templates::paragraph_optional(writer, &peripheral.resolve_description())?;
-        templates::new_line(writer)?;
-
-        if !peripheral.addressables.is_empty() {
-            self.addressables(
-                &peripheral
-                    .addressables
-                    .iter()
-                    .filter_map(|(k, r)| match r.dereference() {
-                        Ok(a) => Some((k.clone(), a.clone())),
-                        Err(_) => None,
-                    })
-                    .map(|a| a.clone())
-                    .collect::<HashMap<String, model::addressable::Addressable>>(),
-                peripheral,
-                machine,
-                writer,
-                3,
-            )?;
-        }
-
-        if peripheral.parameters.is_some() {
-            templates::section(writer, 3, "Parameters")?;
-            self.parameters(&peripheral.parameters.as_ref().unwrap(), writer, 3)?;
-        }
-
-        Ok(())
-    }
-
-    #[allow(unused)]
-    pub fn generate_peripheral(
-        &self,
-        peripheral: &model::peripheral::Peripheral,
-        machine: &model::machine::Machine,
-    ) -> Result<()> {
-        let file = File::create("model.adoc")?;
-        let mut writer = BufWriter::new(file);
-
-        self.peripheral(peripheral, machine, &mut writer)
-    }
-
-    #[allow(unused)]
-    pub fn generate_register_set(
-        &self,
-        registers: &HashMap<String, model::referenceable::Referenceable<model::register::Register>>,
-        addressable: &model::addressable::Addressable,
-        peripheral: &model::peripheral::Peripheral,
-        machine: &model::machine::Machine,
-    ) -> Result<()> {
-        let file = File::create("model.adoc")?;
-        let mut writer = BufWriter::new(file);
-
-        self.registers(registers, addressable, peripheral, machine, &mut writer, 1)
-    }
 }
 
 impl Generator for AsciiDocGenerator {
@@ -333,7 +267,7 @@ impl Generator for AsciiDocGenerator {
             .iter()
             .filter_map(|(_, r)| r.dereference().ok())
         {
-            self.peripheral(&peripheral, machine, &mut writer)?;
+            targets::peripheral::generate_peripheral(self, &peripheral, machine, &mut writer)?;
         }
 
         if !machine.parameters.is_empty() {

@@ -8,10 +8,8 @@ use std::{
     path::PathBuf,
 };
 
-use super::{
-    templates::MemoryLayoutTemplate,
-    templates::{Gnu, Iar, Tasking},
-};
+use crate::targets::{gnu::Gnu, iar::Iar, tasking::Tasking};
+use crate::templates::MemoryLayoutTemplate;
 use rvbl_model::{interface::Generator, model};
 
 pub struct LinkerGenerator<'a> {

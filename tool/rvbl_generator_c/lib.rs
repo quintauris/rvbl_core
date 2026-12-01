@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // https://www.apache.org/licenses/LICENSE-2.0
 
+mod targets;
 mod templates;
 
 pub mod generator;

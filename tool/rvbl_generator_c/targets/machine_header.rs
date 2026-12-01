@@ -1,0 +1,93 @@
+// Copyright 2026 Quintauris GmbH
+// Licensed under the Apache License, Version 2.0 (the "License").
+// https://www.apache.org/licenses/LICENSE-2.0
+
+use crate::templates;
+use rvbl_model::evaluator::{parse_expression, parse_expression_option};
+use rvbl_model::model;
+use std::collections::HashSet;
+use std::format;
+use std::fs::File;
+use std::io::{BufWriter, Result, Write};
+use std::path::Path;
+
+pub fn generate(machine: &model::machine::Machine) -> Result<()> {
+    let file = File::create("include/rvbl/machine/rvbl_machine.h").unwrap();
+    let mut writer = BufWriter::new(file);
+    let peripheral_types: HashSet<String> = machine
+        .peripherals
+        .iter()
+        .filter_map(|(_, r)| r.dereference().ok())
+        .map(|p| p.name.clone())
+        .collect::<HashSet<String>>();
+
+    templates::header_guard_begin(&mut writer, machine.name.as_str())?;
+    templates::documentation_block(
+        &mut writer,
+        format!("= Machine {} =\nQuintauris GmbH\n:toc: left", machine.name).as_str(),
+    )?;
+    templates::new_line(&mut writer)?;
+
+    templates::include(&mut writer, Path::new("rvbl_configuration.h"))?;
+    templates::new_line(&mut writer)?;
+    templates::new_line(&mut writer)?;
+
+    for (key, addressable) in machine
+        .memory_map
+        .iter()
+        .filter_map(|(k, r)| match r.dereference() {
+            Ok(a) => Some((k, a)),
+            Err(_) => None,
+        })
+    {
+        templates::define(
+            &mut writer,
+            &format!("rvbl_memory_region_{}_base", &key),
+            &format!("0x{:x}", parse_expression_option(&addressable.offset)),
+        )?;
+        templates::define(
+            &mut writer,
+            &format!("rvbl_memory_region_{}_size", &key),
+            &format!("{}", parse_expression(&addressable.size)),
+        )?;
+    }
+
+    templates::new_line(&mut writer)?;
+
+    for peripheral_type in peripheral_types.iter() {
+        templates::documentation_block(
+            &mut writer,
+            format!("include::rvbl_{peripheral_type}.adoc[]").as_str(),
+        )?;
+        templates::include(
+            &mut writer,
+            Path::new(format!("rvbl_{peripheral_type}.h").as_str()),
+        )?;
+    }
+
+    templates::include(&mut writer, Path::new("rvbl/hardware/rvbl_hardware.h"))?;
+
+    templates::new_line(&mut writer)?;
+
+    for peripheral in machine
+        .peripherals
+        .iter()
+        .filter_map(|(_, r)| r.dereference().ok())
+    {
+        let default_instance = String::from("<unnamed instace>");
+        let type_ = &peripheral.name;
+        let instance = peripheral.instance.as_ref().unwrap_or(&default_instance);
+
+        templates::extern_const_struct_declaration(
+            &mut writer,
+            format!("rvbl_{type_}_t",).as_str(),
+            format!("rvbl_{type_}_instance_{instance}").as_str(),
+        )?;
+    }
+
+    templates::header_guard_end(&mut writer, machine.name.as_str())?;
+
+    writer.flush()?;
+
+    Ok(())
+}

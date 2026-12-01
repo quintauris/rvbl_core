@@ -3,6 +3,7 @@
 // https://www.apache.org/licenses/LICENSE-2.0
 
 mod generator;
+mod targets;
 mod templates;
 
 use clap::Parser;
@@ -52,7 +53,7 @@ fn main() -> ExitCode {
                 license: None,
             };
 
-            match generator.generate_peripheral(&peripheral, &machine) {
+            match targets::peripheral::generate(&generator, &peripheral, &machine) {
                 Ok(_) => ExitCode::from(0),
                 Err(error) => {
                     error!("Generation failed: {error}");
