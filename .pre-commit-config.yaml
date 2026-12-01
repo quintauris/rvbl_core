@@ -16,7 +16,7 @@ repos:
       args: ['--fix=lf']
     - id: pretty-format-json
       exclude: hpm_sdk
-      args: ['--autofix', '--no-sort-keys', '--top-keys', '$schema,name,instance', '--indent', '4']
+      args: ['--autofix', '--no-sort-keys', '--top-keys', '$schema,name,instance,base,offset,position', '--indent', '4']
     - id: check-yaml
     - id: trailing-whitespace
       args: ['--markdown-linebreak-ext=md']
@@ -36,7 +36,16 @@ repos:
     hooks:
     - id: fmt
       name: rustfmt
+      args: ['--verbose', '--manifest-path', 'tool/asciidoc_extractor/Cargo.toml', '--', '--style-edition', '2024']
+    - id: fmt
+      name: rustfmt
       args: ['--verbose', '--manifest-path', 'tool/rave/Cargo.toml', '--', '--style-edition', '2024']
     - id: fmt
       name: rustfmt
-      args: ['--verbose', '--manifest-path', 'tool/asciidoc_extractor/Cargo.toml', '--', '--style-edition', '2024']
+      args: ['--verbose', '--manifest-path', 'tool/rvbl_generator_asciidoc/Cargo.toml', '--', '--style-edition', '2024']
+    - id: fmt
+      name: rustfmt
+      args: ['--verbose', '--manifest-path', 'tool/rvbl_generator_c/Cargo.toml', '--', '--style-edition', '2024']
+    - id: fmt
+      name: rustfmt
+      args: ['--verbose', '--manifest-path', 'tool/rvbl_generator_linker/Cargo.toml', '--', '--style-edition', '2024']

@@ -16,7 +16,6 @@ This layer provides core functionality to all {project} distributions such as:
 * Project architecture and usage documentation
 * Core CMake functions
 * Essential libraries
-* Machine meta-model
 * Code generation tools
 * Build and execution orchestration tools
 
@@ -26,6 +25,5 @@ This layer provides core functionality to all {project} distributions such as:
 * 🏛️ xref:architecture.adoc[Architecture]
 * 🚧 xref:bootstrap_build.adoc[Bootstrap and Build System]
 * 📦 `core` layer
-** 🛠️ xref:meta_model.adoc[Meta-Model]
 ** 🧑🏽‍💻 xref:apis.adoc[Library APIs]
 ** 🔗 xref:third_party.adoc[Third-party]
