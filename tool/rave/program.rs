@@ -31,6 +31,8 @@ fn main() -> ExitCode {
     let mut result = ExitCode::from(0);
 
     for entry in WalkDir::new(&root)
+        .min_depth(3)
+        .max_depth(3)
         .into_iter()
         .filter_entry(|e| !path::is_hidden(e) && path::is_directory(e) && !path::is_build(e))
     {

@@ -24,7 +24,7 @@ impl ElementPath {
         }
     }
 
-    pub fn vendor(&self) -> &str {
+    pub fn layer(&self) -> &str {
         self.path.iter().nth_back(2).unwrap().to_str().unwrap()
     }
 
@@ -37,11 +37,11 @@ impl ElementPath {
     }
 
     pub fn slug(&self) -> String {
-        format!("{}_{}", self.vendor(), self.name())
+        format!("{}_{}", self.layer(), self.name())
     }
 
     pub fn moniker(&self) -> String {
-        format!("{}.{}", self.vendor(), self.name())
+        format!("{}.{}", self.layer(), self.name())
     }
 }
 
