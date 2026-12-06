@@ -162,8 +162,6 @@ function(rvbl_compute_model_dependencies)
     OUTPUT_VARIABLE model_files # COMMAND_ECHO STDOUT ECHO_OUTPUT_VARIABLE
   )
   string(STRIP "${model_files}" model_files)
-  list(TRANSFORM model_files PREPEND "${rvbl_root}/")
-  list(APPEND model_files ${arg_MODEL})
   set_property(
     DIRECTORY
     APPEND
