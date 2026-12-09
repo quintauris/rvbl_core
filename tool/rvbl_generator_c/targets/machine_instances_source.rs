@@ -19,22 +19,14 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
     templates::include(&mut writer, Path::new("rvbl/machine/rvbl_machine.h"))?;
     templates::new_line(&mut writer)?;
 
-    for peripheral in machine
-        .peripherals
-        .iter()
-        .filter_map(|(_, r)| r.dereference().ok())
-    {
+    for peripheral in machine.peripherals.iter().map(|(_, r)| r.dereference()) {
         let type_ = &peripheral.name;
         let default_instance = String::from("<unnamed instace>");
         let instance = peripheral.instance.as_ref().unwrap_or(&default_instance);
         let mut initializers = peripheral
             .addressables
             .iter()
-            .filter_map(|(k, r)| match r.dereference() {
-                Ok(a) => Some((k, a)),
-                Err(_) => None,
-            })
-            .map(|(_, x)| x.resolve_offset(&peripheral))
+            .map(|(_, r)| r.dereference().resolve_offset(&peripheral).unwrap_or(0))
             .collect::<Vec<i64>>();
 
         if peripheral.parameters.is_some() {

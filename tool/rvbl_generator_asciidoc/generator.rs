@@ -134,10 +134,11 @@ impl AsciiDocGenerator {
         writer: &mut BufWriter<File>,
         level: usize,
     ) -> Result<()> {
-        for (name, register) in registers.iter().filter_map(|(k, r)| match r.dereference() {
-            Ok(a) => Some((k.clone(), a.clone())),
-            Err(_) => None,
-        }) {
+        for (name, register) in registers.iter().map(|(k, r)| (k, r.dereference())) {
+            let width = register
+                .resolve_width(addressable, peripheral, machine)
+                .map_err(|_| Error::from(ErrorKind::InvalidData))?;
+
             templates::section(writer, level, format!("Register {}", name).as_str())?;
             templates::paragraph_optional(writer, &register.resolve_description())?;
             templates::horizontal_list(
@@ -204,15 +205,11 @@ impl AsciiDocGenerator {
             templates::new_line(writer)?;
 
             if register.fields.is_some() {
-                for (name, field) in
-                    register
-                        .fields
-                        .iter()
-                        .flatten()
-                        .filter_map(|(k, r)| match r.dereference() {
-                            Ok(a) => Some((k.clone(), a.clone())),
-                            Err(_) => None,
-                        })
+                for (name, field) in register
+                    .fields
+                    .iter()
+                    .flatten()
+                    .map(|(k, r)| (k, r.dereference()))
                 {
                     templates::section(writer, level + 1, format!("Field {}", name).as_str())?;
                     templates::paragraph_optional(writer, &field.resolve_description())?;
@@ -262,11 +259,7 @@ impl Generator for AsciiDocGenerator {
         templates::paragraph_optional(&mut writer, &machine.resolve_description())?;
         templates::new_line(&mut writer)?;
 
-        for peripheral in machine
-            .peripherals
-            .iter()
-            .filter_map(|(_, r)| r.dereference().ok())
-        {
+        for peripheral in machine.peripherals.iter().map(|(_, r)| r.dereference()) {
             targets::peripheral::generate_peripheral(self, &peripheral, machine, &mut writer)?;
         }
 

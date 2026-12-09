@@ -17,8 +17,7 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
     let peripheral_types: HashSet<String> = machine
         .peripherals
         .iter()
-        .filter_map(|(_, r)| r.dereference().ok())
-        .map(|p| p.name.clone())
+        .map(|(_, r)| r.dereference().name.clone())
         .collect::<HashSet<String>>();
 
     templates::header_guard_begin(&mut writer, machine.name.as_str())?;
@@ -32,14 +31,12 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
     templates::new_line(&mut writer)?;
     templates::new_line(&mut writer)?;
 
-    for (key, addressable) in machine
-        .memory_map
-        .iter()
-        .filter_map(|(k, r)| match r.dereference() {
-            Ok(a) => Some((k, a)),
-            Err(_) => None,
-        })
-    {
+    for (key, addressable) in machine.memory_map.iter().map(|(k, r)| (k, r.dereference())) {
+        let offset = parse_expression_option(&addressable.offset)
+            .map_err(|_| Error::from(ErrorKind::InvalidData))?;
+        let size =
+            parse_expression(&addressable.size).map_err(|_| Error::from(ErrorKind::InvalidData))?;
+
         templates::define(
             &mut writer,
             &format!("rvbl_memory_region_{}_base", &key),
@@ -69,11 +66,7 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
 
     templates::new_line(&mut writer)?;
 
-    for peripheral in machine
-        .peripherals
-        .iter()
-        .filter_map(|(_, r)| r.dereference().ok())
-    {
+    for peripheral in machine.peripherals.iter().map(|(_, r)| r.dereference()) {
         let default_instance = String::from("<unnamed instace>");
         let type_ = &peripheral.name;
         let instance = peripheral.instance.as_ref().unwrap_or(&default_instance);

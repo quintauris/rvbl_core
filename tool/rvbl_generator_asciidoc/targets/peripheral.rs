@@ -30,11 +30,7 @@ pub fn generate_peripheral(
             &peripheral
                 .addressables
                 .iter()
-                .filter_map(|(k, r)| match r.dereference() {
-                    Ok(a) => Some((k.clone(), a.clone())),
-                    Err(_) => None,
-                })
-                .map(|a| a.clone())
+                .map(|(k, r)| (k.clone(), r.dereference().clone()))
                 .collect::<HashMap<String, model::addressable::Addressable>>(),
             peripheral,
             machine,

@@ -70,10 +70,7 @@ fn peripheral_header_register(
     }
 
     if let Some(fields) = &register.1.fields {
-        for (name, field) in fields.iter().filter_map(|(k, r)| match r.dereference() {
-            Ok(a) => Some((k.clone(), a.clone())),
-            Err(_) => None,
-        }) {
+        for (name, field) in fields.iter().map(|(k, r)| (k, r.dereference())) {
             let mut field_type = register_internal_type.clone();
             let mut field_type_prefix = register_internal_type_prefix.clone();
             let field_length = field.resolve_length(register.1, addressable.1, peripheral, machine);
@@ -243,16 +240,7 @@ pub fn generate(
     let mut initializers = peripheral
         .addressables
         .iter()
-        .filter_map(|(k, r)| match r.dereference() {
-            Ok(a) => Some((k, a)),
-            Err(_) => None,
-        })
-        .map(|m| {
-            (
-                "rvbl_uword_t".to_string(),
-                format!("{}_region_address", m.0),
-            )
-        })
+        .map(|(k, _)| ("rvbl_uword_t".to_string(), format!("{}_region_address", k)))
         .collect::<Vec<(String, String)>>();
 
     templates::header_guard_begin(
@@ -293,10 +281,7 @@ pub fn generate(
     for addressable in peripheral
         .addressables
         .iter()
-        .filter_map(|(k, r)| match r.dereference() {
-            Ok(a) => Some((k, a)),
-            Err(_) => None,
-        })
+        .map(|(k, r)| (k, r.dereference()))
     {
         if addressable.1.registers.is_some() {
             for (name, register) in addressable
@@ -304,10 +289,7 @@ pub fn generate(
                 .registers
                 .iter()
                 .flatten()
-                .filter_map(|(k, r)| match r.dereference() {
-                    Ok(a) => Some((k, a)),
-                    Err(_) => None,
-                })
+                .map(|(k, r)| (k, r.dereference()))
             {
                 match register.resolve_class(addressable.1) {
                     model::register::RegisterClass::MemoryMapped => peripheral_header_register(

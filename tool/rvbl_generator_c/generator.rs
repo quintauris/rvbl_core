@@ -18,11 +18,7 @@ impl Generator for CGenerator {
         targets::configuration_header::generate(machine)?;
         targets::machine_instances_source::generate(machine)?;
 
-        for peripheral in machine
-            .peripherals
-            .iter()
-            .filter_map(|(_, r)| r.dereference().ok())
-        {
+        for peripheral in machine.peripherals.iter().map(|(_, r)| r.dereference()) {
             targets::peripheral_header::generate(&peripheral, machine)?
         }
 
@@ -36,11 +32,7 @@ impl Generator for CGenerator {
         paths.insert("include/rvbl/machine/rvbl_configuration.h".to_string());
         paths.insert("source/rvbl_machine_instances.c".to_string());
 
-        for peripheral in machine
-            .peripherals
-            .iter()
-            .filter_map(|(_, r)| r.dereference().ok())
-        {
+        for peripheral in machine.peripherals.iter().map(|(_, r)| r.dereference()) {
             paths.insert(format!("include/rvbl/machine/rvbl_{}.h", peripheral.name));
         }
 

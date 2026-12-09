@@ -31,15 +31,7 @@ impl Generator for LinkerGenerator<'_> {
             let mut writer = BufWriter::new(file);
 
             toolchain.1.open(&mut writer)?;
-            for addressable in
-                machine
-                    .memory_map
-                    .iter()
-                    .filter_map(|(k, r)| match r.dereference() {
-                        Ok(r) => Some((k, r)),
-                        Err(_) => None,
-                    })
-            {
+            for addressable in machine.memory_map.iter().map(|(k, r)| (k, r.dereference())) {
                 toolchain.1.entry(&mut writer, addressable)?;
             }
             toolchain.1.close(&mut writer)?;
