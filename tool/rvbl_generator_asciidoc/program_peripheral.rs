@@ -22,7 +22,10 @@ fn main() -> ExitCode {
     let arguments = argument::Arguments::parse();
     let mut dependencies: HashSet<PathBuf> = [].into();
     let mut parameters = argument::parse_parameters(&arguments);
-    let canonical_meta_model_path = arguments.meta_model.canonicalize().unwrap_or_default();
+    let canonical_meta_model_path = match &arguments.meta_model {
+        Some(path) => path.canonicalize().ok(),
+        None => None,
+    };
     let canonical_search_path = arguments.search_path.canonicalize().unwrap_or_default();
 
     colog::init();

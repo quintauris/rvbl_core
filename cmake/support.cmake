@@ -54,8 +54,8 @@ source \"bootstrap.sh\".")
     NO_DEFAULT_PATH)
 
   find_program(
-    MODEL_PARSER
-    NAMES parser
+    MODEL_TOOL
+    NAMES model_tool
     HINTS ${rvbl_tool} REQUIRED
     NO_DEFAULT_PATH)
 
@@ -157,8 +157,8 @@ function(rvbl_compute_model_dependencies)
   get_property(rvbl_root GLOBAL PROPERTY rvbl_root)
 
   execute_process(
-    COMMAND ${MODEL_PARSER} --input ${arg_MODEL} --meta-model
-            ${rvbl_root}/machine/meta --search-path ${rvbl_root} --dry-run
+    COMMAND ${MODEL_TOOL} --input ${arg_MODEL} --meta-model
+            ${rvbl_root}/machine/meta --search-path ${rvbl_root} dependencies
     OUTPUT_VARIABLE model_files # COMMAND_ECHO STDOUT ECHO_OUTPUT_VARIABLE
   )
   string(STRIP "${model_files}" model_files)
