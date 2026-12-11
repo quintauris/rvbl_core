@@ -1,0 +1,15 @@
+/*
+ * Copyright 2026 Quintauris GmbH
+ * Licensed under the Apache License, Version 2.0 (the "License").
+ * https://www.apache.org/licenses/LICENSE-2.0
+ */
+
+#pragma once
+
+/// == <cstddef>
+
+#include "rvbl/type/rvbl_types.h"
+
+/// === Type `size_t`
+/// Unsigned integer type of the result of sizeof, offsetof.
+using size_t = rvbl_uint32_t;

@@ -1,0 +1,99 @@
+// Copyright 2026 Quintauris GmbH
+// Licensed under the Apache License, Version 2.0 (the "License").
+// https://www.apache.org/licenses/LICENSE-2.0
+
+use crate::templates;
+use rvbl_model::evaluator::{parse_expression, parse_expression_option};
+use rvbl_model::model;
+use std::collections::HashSet;
+use std::fs::File;
+use std::io::{BufWriter, ErrorKind, Result, Write};
+use std::path::Path;
+
+pub fn generate(machine: &model::machine::Machine) -> Result<()> {
+    let file = File::create("include/rvbl/machine/rvbl_machine.hpp").unwrap();
+    let mut writer = BufWriter::new(file);
+    let peripheral_types: HashSet<String> = machine
+        .peripherals
+        .iter()
+        .map(|(_, r)| r.dereference().name.clone())
+        .collect::<HashSet<String>>();
+
+    templates::pragma(&mut writer, "once")?;
+    templates::new_line(&mut writer)?;
+
+    templates::documentation_block(
+        &mut writer,
+        format!("= Machine {}\nQuintauris GmbH\n:toc: left", machine.name).as_str(),
+        0,
+    )?;
+    templates::new_line(&mut writer)?;
+
+    templates::include(&mut writer, Path::new("rvbl/hardware/rvbl_hardware.hpp"))?;
+    templates::include(&mut writer, Path::new("rvbl_configuration.hpp"))?;
+
+    for peripheral_type in peripheral_types.iter() {
+        templates::documentation_block(
+            &mut writer,
+            format!("include::rvbl_{peripheral_type}.adoc[]").as_str(),
+            0,
+        )?;
+        templates::include(
+            &mut writer,
+            Path::new(format!("rvbl_{peripheral_type}.hpp").as_str()),
+        )?;
+    }
+
+    templates::new_line(&mut writer)?;
+
+    templates::namespace_open(&mut writer, "rvbl")?;
+    templates::namespace_open(&mut writer, "machine")?;
+    templates::new_line(&mut writer)?;
+    templates::namespace_open(&mut writer, "memory_map")?;
+
+    for (name, addressable) in machine.memory_map.iter().map(|(k, r)| (k, r.dereference())) {
+        templates::documentation_block_described(
+            &mut writer,
+            1,
+            2,
+            "Addressable",
+            name,
+            addressable,
+        )?;
+        templates::constexpr_value(
+            &mut writer,
+            "Addressable",
+            &name,
+            &format!(
+                "{{0x{:08x}, {}}}",
+                parse_expression_option(&addressable.offset).map_err(|_| ErrorKind::InvalidData)?,
+                parse_expression(&addressable.size).map_err(|_| ErrorKind::InvalidData)?
+            ),
+            1,
+        )?;
+    }
+
+    templates::namespace_close(&mut writer, "address_map")?;
+
+    templates::new_line(&mut writer)?;
+
+    for (instance, peripheral) in machine
+        .peripherals
+        .iter()
+        .map(|(k, r)| (k, r.dereference()))
+    {
+        templates::extern_const_value_declaration(
+            &mut writer,
+            &peripheral.name,
+            &format!("{}_{}", peripheral.name, instance),
+        )?;
+    }
+
+    templates::new_line(&mut writer)?;
+    templates::namespace_close(&mut writer, "machine")?;
+    templates::namespace_close(&mut writer, "rvbl")?;
+
+    writer.flush()?;
+
+    Ok(())
+}

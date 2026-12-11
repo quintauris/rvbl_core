@@ -54,6 +54,12 @@ source \"bootstrap.sh\".")
     NO_DEFAULT_PATH)
 
   find_program(
+    GENERATOR_CXX
+    NAMES generator_cxx
+    HINTS ${rvbl_tool} REQUIRED
+    NO_DEFAULT_PATH)
+
+  find_program(
     MODEL_TOOL
     NAMES model_tool
     HINTS ${rvbl_tool} REQUIRED
@@ -106,22 +112,38 @@ source \"bootstrap.sh\".")
   # Run generators
   set(model_path ${rvbl_machine_dir}/model/model.json)
   set(generated_path ${rvbl_machine_dir}/generated)
+  set(generated_path_c ${generated_path}/c)
+  set(generated_path_cxx ${generated_path}/cxx)
   set(linker_path ${generated_path}/linker)
   set(documentation_path ${generated_path}/doc)
 
-  file(MAKE_DIRECTORY ${generated_path} ${documentation_path} ${linker_path})
+  file(MAKE_DIRECTORY ${generated_path} ${generated_path_c}
+       ${generated_path_cxx} ${documentation_path} ${linker_path})
 
   rvbl_compute_model_dependencies(MODEL ${model_path} OUTPUT_VARIABLE
                                   model_files)
-  rvbl_generate_c_files(
+  rvbl_generate_source_files(
     MODEL
     ${model_path}
     PATH
-    ${generated_path}
+    ${generated_path_c}
     DEPENDENCIES
     ${model_files}
     OUTPUT_VARIABLE
-    generated_files_c)
+    generated_files_c
+    LANGUAGE
+    C)
+  rvbl_generate_source_files(
+    MODEL
+    ${model_path}
+    PATH
+    ${generated_path_cxx}
+    DEPENDENCIES
+    ${model_files}
+    OUTPUT_VARIABLE
+    generated_files_cxx
+    LANGUAGE
+    CXX)
   rvbl_generate_linker_files(
     MODEL
     ${model_path}
@@ -137,15 +159,15 @@ source \"bootstrap.sh\".")
 
   # Configure machine library
   add_library(
-    rvbl_machine STATIC ${generated_files_c}
+    rvbl_machine STATIC ${generated_files_c} ${generated_files_cxx}
                         ${rvbl_machine_dir}/source/rvbl_configuration.c)
-  target_include_directories(rvbl_machine
-                             PUBLIC ${rvbl_machine_dir}/generated/include)
+  target_include_directories(rvbl_machine PUBLIC ${generated_path_c}/include
+                                                 ${generated_path_cxx}/include)
   target_link_libraries(
-    rvbl_machine PUBLIC rvbl_type rvbl_hardware rvbl_boot
+    rvbl_machine PUBLIC rvbl_hardware rvbl_hardware_cxx rvbl_boot
                         $<LIST:TRANSFORM,${arg_LIBRARIES},PREPEND,rvbl_>)
-  add_dependencies(rvbl_machine machine_c_files machine_linker_files
-                   machine_doc_files)
+  add_dependencies(rvbl_machine machine_c_files machine_cxx_files
+                   machine_linker_files machine_doc_files)
 
   install(TARGETS rvbl_machine)
   install(FILES ${rvbl_machine_dir}/linker/${rvbl_linker_id}.ld
@@ -172,13 +194,14 @@ function(rvbl_compute_model_dependencies)
   return(PROPAGATE ${arg_OUTPUT_VARIABLE})
 endfunction()
 
-function(rvbl_generate_c_files)
-  cmake_parse_arguments(PARSE_ARGV 0 arg "" "MODEL;PATH;OUTPUT_VARIABLE"
-                        "DEPENDENCIES")
+function(rvbl_generate_source_files)
+  cmake_parse_arguments(PARSE_ARGV 0 arg ""
+                        "MODEL;PATH;OUTPUT_VARIABLE;LANGUAGE" "DEPENDENCIES")
   get_property(rvbl_root GLOBAL PROPERTY rvbl_root)
+  string(TOLOWER ${arg_LANGUAGE} language_lowercase)
 
   execute_process(
-    COMMAND ${GENERATOR_C} --input ${arg_MODEL} --meta-model
+    COMMAND ${GENERATOR_${arg_LANGUAGE}} --input ${arg_MODEL} --meta-model
             ${rvbl_root}/machine/meta --search-path ${rvbl_root} --dry-run
     WORKING_DIRECTORY ${arg_PATH}
     OUTPUT_VARIABLE generated_files
@@ -189,13 +212,15 @@ function(rvbl_generate_c_files)
 
   add_custom_command(
     OUTPUT ${generated_files}
-    COMMAND ${GENERATOR_C} --input ${arg_MODEL} --meta-model
+    COMMAND ${GENERATOR_${arg_LANGUAGE}} --input ${arg_MODEL} --meta-model
             ${rvbl_root}/machine/meta --search-path ${rvbl_root}
     DEPENDS ${arg_DEPENDENCIES}
     WORKING_DIRECTORY ${arg_PATH}
-    COMMENT "Generating machine headers from ${arg_MODEL} ...")
+    COMMENT
+      "Generating ${language_lowercase} machine headers from ${arg_MODEL} ...")
 
-  add_custom_target(machine_c_files DEPENDS ${generated_files})
+  add_custom_target(machine_${language_lowercase}_files
+                    DEPENDS ${generated_files})
 
   set(${arg_OUTPUT_VARIABLE} ${generated_files})
 
@@ -732,10 +757,20 @@ function(rvbl_layer_documentation)
 
   # Libraries
   file(
-    GLOB_RECURSE inputs
+    GLOB_RECURSE inputs_c
     LIST_DIRECTORIES false
     RELATIVE ${arg_SOURCE_DIR}
     "${arg_SOURCE_DIR}/../lib/*.h")
+
+  file(
+    GLOB_RECURSE inputs_cxx
+    LIST_DIRECTORIES false
+    RELATIVE ${arg_SOURCE_DIR}
+    "${arg_SOURCE_DIR}/../lib/*.hpp")
+
+  set(inputs "")
+  list(APPEND inputs "${inputs_c}")
+  list(APPEND inputs "${inputs_cxx}")
 
   if(inputs)
     list(SORT inputs)

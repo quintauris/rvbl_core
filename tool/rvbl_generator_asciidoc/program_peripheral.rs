@@ -8,8 +8,9 @@ mod templates;
 
 use clap::Parser;
 use log::error;
+use rvbl_common::argument;
 use rvbl_model::{
-    argument, loader,
+    loader,
     model::{machine::Machine, peripheral::Peripheral},
 };
 use std::{

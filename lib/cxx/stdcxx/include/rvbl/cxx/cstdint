@@ -1,0 +1,71 @@
+/*
+ * Copyright 2026 Quintauris GmbH
+ * Licensed under the Apache License, Version 2.0 (the "License").
+ * https://www.apache.org/licenses/LICENSE-2.0
+ */
+
+#pragma once
+
+/// == <cstdint>
+
+#include "rvbl/type/rvbl_types.hpp"
+
+/// === Type `int8_t`
+/// Signed 8-bit integer.
+using int8_t = rvbl::int8_t;
+
+/// === Type `int_fast8_t`
+/// Signed fast 8-bit integer.
+using int_fast8_t = rvbl::int8_t;
+
+/// === Type `int16_t`
+/// Signed 16-bit integer.
+using int16_t = rvbl::int16_t;
+
+/// === Type `int32_t`
+/// Signed 32-bit integer.
+using int32_t = rvbl::int32_t;
+
+/// === Type `int64_t`
+/// Signed 64-bit integer.
+using int64_t = rvbl::int64_t;
+
+/// === Type `intptr_t`
+/// Signed integer type capable of holding a pointer to void.
+using intptr_t = rvbl::word_t;
+
+/// === Type `intmax_t`
+/// Maximum-width signed integer type.
+using intmax_t = rvbl::int64_t;
+
+/// === Type `uint8_t`
+/// Unsigned 8-bit integer.
+using uint8_t = rvbl::uint8_t;
+
+/// === Type `uint_fast8_t`
+/// Unsigned fast 8-bit integer.
+using uint_fast8_t = rvbl::uint8_t;
+
+/// === Type `uint16_t`
+/// Unsigned 16-bit integer.
+using uint16_t = rvbl::uint16_t;
+
+/// === Type `uint32_t`
+/// Unsigned 32-bit integer.
+using uint32_t = rvbl::uint32_t;
+
+/// === Type `uint64_t`
+/// Unsigned 64-bit integer.
+using uint64_t = rvbl::uint64_t;
+
+/// === Type `uintmax_t`
+/// Maximum-width unsigned integer type.
+using uintmax_t = rvbl::uint64_t;
+
+/// === Type `uintptr_t`
+/// Unsigned integer type capable of holding a pointer to void.
+using uintptr_t = rvbl::uword_t;
+
+/// === Type `ptrdiff_t`
+/// Signed integer type of the result of subtracting two pointers.
+using ptrdiff_t = rvbl::word_t;
