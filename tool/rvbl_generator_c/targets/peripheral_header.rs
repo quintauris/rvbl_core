@@ -50,137 +50,119 @@ fn peripheral_header_register(
     )?;
     templates::new_line(&mut writer)?;
 
-    if register.1.values.is_some() {
-        register_internal_type = format!("{register_namespace}_values_t");
-        register_internal_type_prefix = String::from("enum");
-        templates::enumeration(
-            &mut writer,
-            "=".repeat(4).as_str(),
-            &register_internal_type,
-            &format!("{register_namespace}_values"),
-            &register
-                .1
-                .values
-                .as_ref()
-                .unwrap()
-                .iter()
-                .map(|(k, v)| (k.as_str(), v.value.as_str()))
-                .collect::<Vec<(&str, &str)>>(),
-        )?;
-    }
+    for (name, field) in register.1.fields.iter().map(|(k, r)| (k, r.dereference())) {
+        let mut field_type = register_internal_type.clone();
+        let mut field_type_prefix = register_internal_type_prefix.clone();
+        let field_length = field
+            .resolve_length(register.1, addressable.1, peripheral, machine)
+            .map_err(|_| Error::from(ErrorKind::InvalidData))?;
+        let field_position = field
+            .resolve_position(register.1, addressable.1, peripheral, machine)
+            .map_err(|_| Error::from(ErrorKind::InvalidData))?;
+        let field_namespace = format!("{register_namespace}_{}", name);
 
-    if let Some(fields) = &register.1.fields {
-        for (name, field) in fields.iter().map(|(k, r)| (k, r.dereference())) {
-            let mut field_type = register_internal_type.clone();
-            let mut field_type_prefix = register_internal_type_prefix.clone();
-            let field_length = field.resolve_length(register.1, addressable.1, peripheral, machine);
-            let field_position =
-                field.resolve_position(register.1, addressable.1, peripheral, machine);
-            let field_namespace = format!("{register_namespace}_{}", name);
+        if field.values.is_some() {
+            field_type = format!("{field_namespace}_t");
+            field_type_prefix = String::from("enum");
 
-            if field.values.is_some() {
-                field_type = format!("{field_namespace}_t");
-                field_type_prefix = String::from("enum");
-
-                templates::enumeration(
-                    &mut writer,
-                    "=".repeat(4).as_str(),
-                    &field_type,
-                    &format!("{field_namespace}_values"),
-                    &field
-                        .values
-                        .as_ref()
-                        .unwrap()
-                        .iter()
-                        .map(|(k, v)| (k.as_str(), v.value.as_str()))
-                        .collect::<Vec<(&str, &str)>>(),
-                )?;
-            }
-
-            bit_fields.push((
-                format!("{field_type_prefix} {field_type}"),
-                name.clone(),
-                field_position,
-                field_length,
-            ));
+            templates::enumeration(
+                &mut writer,
+                "=".repeat(4).as_str(),
+                &field_type,
+                &format!("{field_namespace}_values"),
+                &field
+                    .values
+                    .as_ref()
+                    .unwrap()
+                    .iter()
+                    .map(|(k, v)| (k.as_str(), v.value.as_str()))
+                    .collect::<Vec<(&str, &str)>>(),
+            )?;
         }
 
-        bit_fields.sort_by(|a, b| a.2.cmp(&b.2));
+        bit_fields.push((
+            format!("{field_type_prefix} {field_type}"),
+            name.clone(),
+            field_position,
+            field_length,
+        ));
+    }
 
+    bit_fields.sort_by(|a, b| a.2.cmp(&b.2));
+
+    {
+        let mut bit_fields_with_unused: Vec<(String, String, i64, i64)> = vec![];
+        let mut i = 0;
+
+        if let Some(first) = bit_fields.first()
+            && first.2 > 0
         {
-            let mut bit_fields_with_unused: Vec<(String, String, u32, u32)> = vec![];
-            let mut i = 0;
+            bit_fields_with_unused.push((
+                String::from("rvbl_uword_t"),
+                format!("unused_{i}"),
+                0,
+                first.2,
+            ));
+            i += 1;
+        }
 
-            if let Some(first) = bit_fields.first()
-                && first.2 > 0
+        for pair in bit_fields.windows(2) {
+            if let Some(a) = pair.first()
+                && let Some(b) = pair.last()
             {
-                bit_fields_with_unused.push((
-                    String::from("rvbl_uword_t"),
-                    format!("unused_{i}"),
-                    0,
-                    first.2,
-                ));
-                i += 1;
-            }
+                let a_end = a.2 + a.3;
+                let b_begin = b.2;
+                bit_fields_with_unused.push(a.clone());
 
-            for pair in bit_fields.windows(2) {
-                if let Some(a) = pair.first()
-                    && let Some(b) = pair.last()
-                {
-                    let a_end = a.2 + a.3;
-                    let b_begin = b.2;
-                    bit_fields_with_unused.push(a.clone());
-
-                    if a_end < b_begin {
-                        bit_fields_with_unused.push((
-                            String::from("rvbl_uword_t"),
-                            format!("unused_{i}"),
-                            a_end,
-                            b_begin - a_end,
-                        ));
-                        i += 1;
-                    }
-                }
-            }
-
-            if let Some(last) = bit_fields.last() {
-                bit_fields_with_unused.push(last.clone());
-
-                if last.2 + last.3 < register_width {
+                if a_end < b_begin {
                     bit_fields_with_unused.push((
                         String::from("rvbl_uword_t"),
                         format!("unused_{i}"),
-                        last.2 + last.3,
-                        register_width - (last.2 + last.3),
+                        a_end,
+                        b_begin - a_end,
                     ));
+                    i += 1;
                 }
             }
-
-            bit_fields = bit_fields_with_unused;
         }
 
-        templates::bitfield(
-            writer,
-            &format!("{register_namespace}_fields_t"),
-            &bit_fields
-                .iter()
-                .map(|f| (f.0.as_str(), f.1.as_str(), f.3))
-                .collect(),
-        )?;
+        if let Some(last) = bit_fields.last() {
+            bit_fields_with_unused.push(last.clone());
 
-        register_internal_type = format!("{register_namespace}_union_t");
-        register_internal_type_prefix = String::from("union");
+            if last.2 + last.3 < register_width {
+                bit_fields_with_unused.push((
+                    String::from("rvbl_uword_t"),
+                    format!("unused_{i}"),
+                    last.2 + last.3,
+                    register_width - (last.2 + last.3),
+                ));
+            }
+        }
 
-        templates::union(
-            writer,
-            &register_internal_type,
-            &vec![
-                (&format!("struct {register_namespace}_fields_t"), "f"),
-                (&register_integer_type, "w"),
-                (&register_integer_type, "s"),
-            ],
-        )?;
+        bit_fields = bit_fields_with_unused;
     }
+
+    templates::bitfield(
+        writer,
+        &format!("{register_namespace}_fields_t"),
+        &bit_fields
+            .iter()
+            .map(|f| (f.0.as_str(), f.1.as_str(), f.3))
+            .collect(),
+    )?;
+
+    register_internal_type = format!("{register_namespace}_union_t");
+    register_internal_type_prefix = String::from("union");
+
+    templates::union(
+        writer,
+        &register_internal_type,
+        &vec![
+            (&format!("struct {register_namespace}_fields_t"), "f"),
+            (&register_integer_type, "w"),
+            (&register_integer_type, "s"),
+        ],
+    )?;
 
     templates::typedef(
         writer,
@@ -201,7 +183,7 @@ fn peripheral_header_register(
                 Some(s) => s,
                 None => "0",
             },
-            register.1.fields.is_some(),
+            !register.1.fields.is_empty(),
             indexing_lower_bound,
             &indexing_upper_bound,
             indexing_stride,
@@ -218,7 +200,7 @@ fn peripheral_header_register(
                 Some(s) => s,
                 None => "0",
             },
-            register.1.fields.is_some(),
+            !register.1.fields.is_empty(),
             indexing_lower_bound,
             &indexing_upper_bound,
             indexing_stride,

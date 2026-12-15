@@ -221,13 +221,7 @@ fn register(
     templates::inherited_constructor(writer, "register_type", 3)?;
     templates::new_line(writer)?;
 
-    for (name, f) in register
-        .1
-        .fields
-        .iter()
-        .flatten()
-        .map(|(k, r)| (k, r.dereference()))
-    {
+    for (name, f) in register.1.fields.iter().map(|(k, r)| (k, r.dereference())) {
         field(
             (name, f),
             register,

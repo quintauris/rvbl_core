@@ -199,45 +199,28 @@ impl AsciiDocGenerator {
 
             templates::new_line(writer)?;
 
-            if register.values.is_some() {
-                self.values(register.values.as_ref().unwrap(), writer, level + 1)?;
-            }
-            templates::new_line(writer)?;
+            for (name, field) in register.fields.iter().map(|(k, r)| (k, r.dereference())) {
+                let position = field
+                    .resolve_position(&register, addressable, peripheral, machine)
+                    .map_err(|_| Error::from(ErrorKind::InvalidData))?;
+                let length = field
+                    .resolve_length(&register, addressable, peripheral, machine)
+                    .map_err(|_| Error::from(ErrorKind::InvalidData))?;
 
-            if register.fields.is_some() {
-                for (name, field) in register
-                    .fields
-                    .iter()
-                    .flatten()
-                    .map(|(k, r)| (k, r.dereference()))
-                {
-                    templates::section(writer, level + 1, format!("Field {}", name).as_str())?;
-                    templates::paragraph_optional(writer, &field.resolve_description())?;
-                    templates::horizontal_list(
-                        writer,
-                        &vec![
-                            (
-                                "Position (bits)",
-                                field
-                                    .resolve_position(&register, addressable, peripheral, machine)
-                                    .to_string()
-                                    .as_str(),
-                            ),
-                            (
-                                "Length (bits)",
-                                field
-                                    .resolve_length(&register, addressable, peripheral, machine)
-                                    .to_string()
-                                    .as_str(),
-                            ),
-                        ],
-                    )?;
+                templates::section(writer, level + 1, format!("Field {}", name).as_str())?;
+                templates::paragraph_optional(writer, &field.resolve_description())?;
+                templates::horizontal_list(
+                    writer,
+                    &vec![
+                        ("Position (bits)", position.to_string().as_str()),
+                        ("Length (bits)", length.to_string().as_str()),
+                    ],
+                )?;
+                templates::new_line(writer)?;
+
+                if field.values.is_some() {
+                    self.values(field.values.as_ref().unwrap(), writer, level + 2)?;
                     templates::new_line(writer)?;
-
-                    if field.values.is_some() {
-                        self.values(field.values.as_ref().unwrap(), writer, level + 2)?;
-                        templates::new_line(writer)?;
-                    }
                 }
             }
         }
