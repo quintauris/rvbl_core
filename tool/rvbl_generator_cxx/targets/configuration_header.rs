@@ -10,7 +10,7 @@ use std::fs::File;
 use std::io::{BufWriter, Error, ErrorKind, Result, Write};
 use std::path::Path;
 
-pub fn generate(machine: &model::machine::Machine) -> Result<()> {
+pub fn generate(thread_group: (&String, &model::thread_group::ThreadGroup)) -> Result<()> {
     let file = File::create("include/rvbl/machine/rvbl_configuration.hpp").unwrap();
     let mut writer = BufWriter::new(file);
 
@@ -20,8 +20,8 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
     templates::documentation_block(
         &mut writer,
         format!(
-            "= Configuration of machine {} =\nQuintauris GmbH\n:toc: left",
-            machine.name
+            "= Configuration of thread group {} =\nQuintauris GmbH\n:toc: left",
+            thread_group.0
         )
         .as_str(),
         0,
@@ -36,13 +36,13 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
     templates::namespace_open(&mut writer, "configuration")?;
     templates::new_line(&mut writer)?;
 
-    for (name, parameter) in machine.parameters.iter() {
+    for (name, parameter) in thread_group.1.parameters.iter() {
         match parameter.stage {
             ParameterStage::Compile => templates::machine_compile_parameter(
                 &mut writer,
                 2,
                 name.as_str(),
-                machine.name.as_str(),
+                thread_group.0.as_str(),
                 format!("{:?}", parameter.class).to_lowercase().as_str(),
                 parse_expression_option(&parameter.value)
                     .map_err(|_| Error::from(ErrorKind::InvalidData))?
@@ -53,14 +53,14 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
                 &mut writer,
                 2,
                 name.as_str(),
-                machine.name.as_str(),
+                thread_group.0.as_str(),
                 format!("{:?}", parameter.class).to_lowercase().as_str(),
             )?,
             ParameterStage::Run => templates::machine_run_parameter(
                 &mut writer,
                 2,
                 name.as_str(),
-                machine.name.as_str(),
+                thread_group.0.as_str(),
                 &format!("{:?}", parameter.class).to_lowercase().as_str(),
             )?,
         }

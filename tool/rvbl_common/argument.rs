@@ -28,6 +28,10 @@ pub struct Arguments {
     /// Model parameter in NAME=VALUE form, can be used multiple times
     #[arg(short, long)]
     pub parameter: Vec<String>,
+
+    /// Thread group from model to generate code for
+    #[arg(short, long)]
+    pub thread_group: String,
 }
 
 pub fn parse_parameters(arguments: &Arguments) -> HashMap<String, String> {

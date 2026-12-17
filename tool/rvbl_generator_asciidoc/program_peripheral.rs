@@ -11,7 +11,12 @@ use log::error;
 use rvbl_common::argument;
 use rvbl_model::{
     loader,
-    model::{machine::Machine, peripheral::Peripheral},
+    model::{
+        peripheral::Peripheral,
+        thread_group::{
+            ThreadGroup, ThreadGroupArchitecture, ThreadGroupEndianness, ThreadGroupInstructionSet,
+        },
+    },
 };
 use std::{
     collections::{HashMap, HashSet},
@@ -40,12 +45,17 @@ fn main() -> ExitCode {
     ) {
         Ok(peripheral) => {
             let generator = generator::AsciiDocGenerator::default();
-            let machine = Machine {
-                name: String::new(),
-                meta_model_version: String::new(),
+            let thread_group = ThreadGroup {
+                architecture: ThreadGroupArchitecture {
+                    instruction_set: ThreadGroupInstructionSet::RV32I,
+                    extensions: vec![],
+                    endianness: ThreadGroupEndianness::Little,
+                    addressables: HashMap::new(),
+                },
                 description: None,
                 word_size: 32,
                 max_transfer_size: None,
+                thread_count: Some(1),
                 declarations: None,
                 memory_map: HashMap::new(),
                 peripherals: HashMap::new(),
@@ -57,7 +67,7 @@ fn main() -> ExitCode {
                 license: None,
             };
 
-            match targets::peripheral::generate(&generator, &peripheral, &machine) {
+            match targets::peripheral::generate(&generator, &peripheral, &thread_group) {
                 Ok(_) => ExitCode::from(0),
                 Err(error) => {
                     error!("Generation failed: {error}");

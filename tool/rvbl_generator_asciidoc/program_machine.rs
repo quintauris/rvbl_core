@@ -34,27 +34,33 @@ fn main() -> ExitCode {
         Ok(machine) => {
             let generator = generator::AsciiDocGenerator::default();
 
-            if arguments.dry_run {
-                println!(
-                    "{}",
-                    generator
-                        .byproducts(&machine)
-                        .iter()
-                        .map(|x| x.to_str().unwrap())
-                        .collect::<Vec<&str>>()
-                        .join(";")
-                );
-
-                ExitCode::from(0)
-            } else {
-                match generator.generate(&machine) {
-                    Ok(_) => ExitCode::from(0),
-                    Err(error) => {
-                        error!("Generation failed: {error}");
-                        ExitCode::from(1)
-                    }
+            for (_, thread_group) in machine
+                .thread_groups
+                .iter()
+                .map(|(k, r)| (k, r.dereference()))
+            {
+                if arguments.dry_run {
+                    println!(
+                        "{}",
+                        generator
+                            .byproducts((&arguments.thread_group, &thread_group))
+                            .iter()
+                            .map(|x| x.to_str().unwrap())
+                            .collect::<Vec<&str>>()
+                            .join(";")
+                    );
+                } else {
+                    return match generator.generate((&arguments.thread_group, &thread_group)) {
+                        Ok(_) => ExitCode::from(0),
+                        Err(error) => {
+                            error!("Generation failed: {error}");
+                            ExitCode::from(1)
+                        }
+                    };
                 }
             }
+
+            ExitCode::from(0)
         }
         Err(error) => {
             error!("Unable to load {:?}: {error}", arguments.input);

@@ -15,19 +15,25 @@ fn peripheral_header_register(
     addressable: (&String, &model::addressable::Addressable),
     peripheral: &model::peripheral::Peripheral,
     peripheral_type: &String,
-    machine: &model::machine::Machine,
+    thread_group: &model::thread_group::ThreadGroup,
     mut writer: &mut BufWriter<File>,
 ) -> Result<()> {
     let mut bit_fields: Vec<(String, String, u32, u32)> = vec![];
     let register_integer_type = format!(
         "rvbl_uint{}_t",
-        register.1.resolve_width(addressable.1, peripheral, machine)
+        register
+            .1
+            .resolve_width(addressable.1, peripheral, thread_group)
+            .map_err(|_| Error::from(ErrorKind::InvalidData))?
     );
     let mut register_internal_type = register_integer_type.clone();
     let mut register_internal_type_prefix = String::new();
     let register_namespace = format!("rvbl_{}_{}_{}", peripheral.name, addressable.0, register.0);
     let register_type = format!("{register_namespace}_t");
-    let register_width = register.1.resolve_width(addressable.1, peripheral, machine);
+    let register_width = register
+        .1
+        .resolve_width(addressable.1, peripheral, thread_group)
+        .map_err(|_| Error::from(ErrorKind::InvalidData))?;
 
     let mut indexing_lower_bound: i64 = 0;
     let mut indexing_upper_bound = String::from("0");
@@ -54,10 +60,10 @@ fn peripheral_header_register(
         let mut field_type = register_internal_type.clone();
         let mut field_type_prefix = register_internal_type_prefix.clone();
         let field_length = field
-            .resolve_length(register.1, addressable.1, peripheral, machine)
+            .resolve_length(register.1, addressable.1, peripheral, thread_group)
             .map_err(|_| Error::from(ErrorKind::InvalidData))?;
         let field_position = field
-            .resolve_position(register.1, addressable.1, peripheral, machine)
+            .resolve_position(register.1, addressable.1, peripheral, thread_group)
             .map_err(|_| Error::from(ErrorKind::InvalidData))?;
         let field_namespace = format!("{register_namespace}_{}", name);
 
@@ -214,7 +220,7 @@ fn peripheral_header_register(
 
 pub fn generate(
     peripheral: &model::peripheral::Peripheral,
-    machine: &model::machine::Machine,
+    thread_group: &model::thread_group::ThreadGroup,
 ) -> Result<()> {
     let peripheral_type = format!("rvbl_{}_t", peripheral.name);
     let file = File::create(format!("include/rvbl/machine/rvbl_{}.h", peripheral.name)).unwrap();
@@ -279,7 +285,7 @@ pub fn generate(
                         addressable,
                         peripheral,
                         &peripheral_type,
-                        machine,
+                        thread_group,
                         &mut writer,
                     ),
                     model::register::RegisterClass::ControlStatus => peripheral_header_register(
@@ -287,7 +293,7 @@ pub fn generate(
                         addressable,
                         peripheral,
                         &peripheral_type,
-                        machine,
+                        thread_group,
                         &mut writer,
                     ),
                 }?

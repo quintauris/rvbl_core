@@ -34,25 +34,35 @@ fn main() -> ExitCode {
         Ok(machine) => {
             let generator = generator::CGenerator {};
 
-            if arguments.dry_run {
-                println!(
-                    "{}",
-                    generator
-                        .byproducts(&machine)
-                        .iter()
-                        .map(|x| x.to_str().unwrap())
-                        .collect::<Vec<&str>>()
-                        .join(";")
-                );
+            match machine.thread_groups.get(&arguments.thread_group) {
+                Some(reference) => {
+                    let thread_group = reference.dereference();
 
-                ExitCode::from(0)
-            } else {
-                match generator.generate(&machine) {
-                    Ok(_) => ExitCode::from(0),
-                    Err(error) => {
-                        error!("Generation failed: {error}");
-                        ExitCode::from(1)
+                    if arguments.dry_run {
+                        println!(
+                            "{}",
+                            generator
+                                .byproducts((&arguments.thread_group, &thread_group))
+                                .iter()
+                                .map(|x| x.to_str().unwrap())
+                                .collect::<Vec<&str>>()
+                                .join(";")
+                        );
+
+                        ExitCode::from(0)
+                    } else {
+                        match generator.generate((&arguments.thread_group, &thread_group)) {
+                            Ok(_) => ExitCode::from(0),
+                            Err(error) => {
+                                error!("Generation failed: {error}");
+                                ExitCode::from(1)
+                            }
+                        }
                     }
+                }
+                None => {
+                    error!("Thread group '{}' not found", arguments.thread_group);
+                    ExitCode::from(1)
                 }
             }
         }

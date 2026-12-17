@@ -9,13 +9,13 @@ use std::fs::File;
 use std::io::{BufWriter, Result, Write};
 use std::path::Path;
 
-pub fn generate(machine: &model::machine::Machine) -> Result<()> {
+pub fn generate(thread_group: (&String, &model::thread_group::ThreadGroup)) -> Result<()> {
     let file = File::create("include/rvbl/machine/rvbl_configuration.h").unwrap();
     let mut writer = BufWriter::new(file);
 
     templates::header_guard_begin(
         &mut writer,
-        format!("configuration_{}", machine.name).as_str(),
+        format!("configuration_{}", thread_group.0).as_str(),
     )?;
     templates::new_line(&mut writer)?;
 
@@ -23,7 +23,7 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
         &mut writer,
         format!(
             "= Configuration of machine {} =\nQuintauris GmbH\n:toc: left",
-            machine.name
+            thread_group.0
         )
         .as_str(),
     )?;
@@ -32,14 +32,14 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
     templates::include(&mut writer, Path::new("rvbl/type/rvbl_types.h"))?;
     templates::new_line(&mut writer)?;
 
-    for (name, parameter) in machine.parameters.iter() {
-        match parameter.stage.as_str() {
-            "compile" => templates::machine_compile_parameter(
+    for (name, parameter) in thread_group.1.parameters.iter() {
+        match parameter.stage {
+            ParameterStage::Compile => templates::machine_compile_parameter(
                 &mut writer,
                 "=".repeat(2).as_str(),
                 name.as_str(),
-                machine.name.as_str(),
-                parameter.class.as_str(),
+                thread_group.0.as_str(),
+                format!("{:?}", parameter.class).to_lowercase().as_str(),
                 parse_expression_option(&parameter.value)
                     .to_string()
                     .as_str(),
@@ -48,22 +48,22 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
                 &mut writer,
                 "=".repeat(2).as_str(),
                 name.as_str(),
-                machine.name.as_str(),
-                parameter.class.as_str(),
+                thread_group.0.as_str(),
+                format!("{:?}", parameter.class).to_lowercase().as_str(),
             )?,
             "run" => templates::machine_run_parameter(
                 &mut writer,
                 "=".repeat(2).as_str(),
                 name.as_str(),
-                machine.name.as_str(),
-                parameter.class.as_str(),
+                thread_group.0.as_str(),
+                &format!("{:?}", parameter.class).to_lowercase().as_str(),
             )?,
             _ => (),
         }
     }
 
     templates::new_line(&mut writer)?;
-    templates::header_guard_end(&mut writer, machine.name.as_str())?;
+    templates::header_guard_end(&mut writer, thread_group.0.as_str())?;
 
     writer.flush()?;
 

@@ -5,26 +5,43 @@
 use crate::templates;
 use rvbl_model::evaluator::{parse_expression, parse_expression_option};
 use rvbl_model::model;
-use std::collections::HashSet;
+use rvbl_model::model::peripheral::Peripheral;
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{BufWriter, ErrorKind, Result, Write};
 use std::path::Path;
 
-pub fn generate(machine: &model::machine::Machine) -> Result<()> {
+pub fn generate(thread_group: (&String, &model::thread_group::ThreadGroup)) -> Result<()> {
     let file = File::create("include/rvbl/machine/rvbl_machine.hpp").unwrap();
     let mut writer = BufWriter::new(file);
-    let peripheral_types: HashSet<String> = machine
+    let peripheral_types: HashSet<String> = thread_group
+        .1
         .peripherals
         .iter()
         .map(|(_, r)| r.dereference().name.clone())
+        .chain([thread_group.0.clone()])
         .collect::<HashSet<String>>();
+    let peripheral = Peripheral {
+        name: thread_group.0.clone(),
+        base: None,
+        description: None,
+        instance: Some(String::from("0")),
+        register_size: None,
+        declarations: None,
+        addressables: HashMap::new(),
+        overlappings: None,
+        parameters: None,
+        vendor: None,
+        indexing: None,
+        license: None,
+    };
 
     templates::pragma(&mut writer, "once")?;
     templates::new_line(&mut writer)?;
 
     templates::documentation_block(
         &mut writer,
-        format!("= Machine {}\nQuintauris GmbH\n:toc: left", machine.name).as_str(),
+        format!("= Machine {}\nQuintauris GmbH\n:toc: left", thread_group.0).as_str(),
         0,
     )?;
     templates::new_line(&mut writer)?;
@@ -51,7 +68,12 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
     templates::new_line(&mut writer)?;
     templates::namespace_open(&mut writer, "memory_map")?;
 
-    for (name, addressable) in machine.memory_map.iter().map(|(k, r)| (k, r.dereference())) {
+    for (name, addressable) in thread_group
+        .1
+        .memory_map
+        .iter()
+        .map(|(k, r)| (k, r.dereference()))
+    {
         templates::documentation_block_described(
             &mut writer,
             1,
@@ -77,10 +99,12 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
 
     templates::new_line(&mut writer)?;
 
-    for (instance, peripheral) in machine
+    for (instance, peripheral) in thread_group
+        .1
         .peripherals
         .iter()
         .map(|(k, r)| (k, r.dereference()))
+        .chain([(&String::from("0"), &peripheral)].into_iter())
     {
         templates::extern_const_value_declaration(
             &mut writer,

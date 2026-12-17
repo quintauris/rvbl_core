@@ -12,14 +12,18 @@ use std::path::Path;
 
 const DEFAULT_PARAMETER_VALUE: &'static str = "0";
 
-pub fn generate(machine: &model::machine::Machine) -> Result<()> {
+pub fn generate(thread_group: &model::thread_group::ThreadGroup) -> Result<()> {
     let file = File::create("source/rvbl_machine_instances.c").unwrap();
     let mut writer = BufWriter::new(file);
 
     templates::include(&mut writer, Path::new("rvbl/machine/rvbl_machine.h"))?;
     templates::new_line(&mut writer)?;
 
-    for peripheral in machine.peripherals.iter().map(|(_, r)| r.dereference()) {
+    for peripheral in thread_group
+        .peripherals
+        .iter()
+        .map(|(_, r)| r.dereference())
+    {
         let type_ = &peripheral.name;
         let default_instance = String::from("<unnamed instace>");
         let instance = peripheral.instance.as_ref().unwrap_or(&default_instance);

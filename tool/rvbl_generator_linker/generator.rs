@@ -25,13 +25,18 @@ impl Default for LinkerGenerator<'_> {
 }
 
 impl Generator for LinkerGenerator<'_> {
-    fn generate(&self, machine: &model::machine::Machine) -> Result<()> {
+    fn generate(&self, thread_group: (&String, &model::thread_group::ThreadGroup)) -> Result<()> {
         for toolchain in self.toolchains {
             let file = File::create(format!("memory.{}.ld", toolchain.0)).unwrap();
             let mut writer = BufWriter::new(file);
 
             toolchain.1.open(&mut writer)?;
-            for addressable in machine.memory_map.iter().map(|(k, r)| (k, r.dereference())) {
+            for addressable in thread_group
+                .1
+                .memory_map
+                .iter()
+                .map(|(k, r)| (k, r.dereference()))
+            {
                 toolchain.1.entry(&mut writer, addressable)?;
             }
             toolchain.1.close(&mut writer)?;
@@ -40,7 +45,7 @@ impl Generator for LinkerGenerator<'_> {
         Ok(())
     }
 
-    fn byproducts(&self, _machine: &model::machine::Machine) -> Vec<PathBuf> {
+    fn byproducts(&self, _: (&String, &model::thread_group::ThreadGroup)) -> Vec<PathBuf> {
         return self
             .toolchains
             .map(|t| PathBuf::from(format!("memory.{}.ld", t.0)))

@@ -9,7 +9,7 @@ use std::fs::File;
 use std::io::{BufWriter, Result, Write};
 use std::path::Path;
 
-pub fn generate(machine: &model::machine::Machine) -> Result<()> {
+pub fn generate(thread_group: &model::thread_group::ThreadGroup) -> Result<()> {
     let file = File::create("source/rvbl_machine_instances.cxx").unwrap();
     let mut writer = BufWriter::new(file);
 
@@ -20,7 +20,7 @@ pub fn generate(machine: &model::machine::Machine) -> Result<()> {
     templates::namespace_open(&mut writer, "machine")?;
     templates::new_line(&mut writer)?;
 
-    for (instance, peripheral) in machine
+    for (instance, peripheral) in thread_group
         .peripherals
         .iter()
         .map(|(k, r)| (k, r.dereference()))

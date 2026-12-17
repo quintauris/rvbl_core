@@ -10,7 +10,7 @@ use std::path::Path;
 
 pub fn generate(
     peripheral: (&String, &model::peripheral::Peripheral),
-    machine: &model::machine::Machine,
+    thread_group: &model::thread_group::ThreadGroup,
 ) -> Result<()> {
     let file = File::create(format!(
         "include/rvbl/machine/rvbl_{}.hpp",
@@ -62,7 +62,7 @@ pub fn generate(
         .iter()
         .map(|(k, r)| (k, r.dereference()))
     {
-        addressable((name, a), peripheral, machine, &mut writer)?;
+        addressable((name, a), peripheral, thread_group, &mut writer)?;
     }
 
     templates::constexpr_constructor(
@@ -147,7 +147,7 @@ fn parameters(
 fn addressable(
     addressable: (&String, &model::addressable::Addressable),
     peripheral: (&String, &model::peripheral::Peripheral),
-    machine: &model::machine::Machine,
+    thread_group: &model::thread_group::ThreadGroup,
     writer: &mut BufWriter<File>,
 ) -> Result<()> {
     templates::documentation_block_described(
@@ -181,7 +181,7 @@ fn addressable(
             (name, r),
             (addressable.0, addressable.1),
             peripheral,
-            machine,
+            thread_group,
             writer,
         )?
     }
@@ -195,7 +195,7 @@ fn register(
     register: (&String, &model::register::Register),
     addressable: (&String, &model::addressable::Addressable),
     peripheral: (&String, &model::peripheral::Peripheral),
-    machine: &model::machine::Machine,
+    thread_group: &model::thread_group::ThreadGroup,
     writer: &mut BufWriter<File>,
 ) -> Result<()> {
     let class = format!(
@@ -206,7 +206,7 @@ fn register(
         },
         register
             .1
-            .resolve_width(addressable.1, peripheral.1, machine)
+            .resolve_width(addressable.1, peripheral.1, thread_group)
             .map_err(|_| ErrorKind::InvalidData)?,
         register
             .1
@@ -227,7 +227,7 @@ fn register(
             register,
             addressable,
             peripheral,
-            machine,
+            thread_group,
             writer,
         )?;
     }
@@ -243,7 +243,7 @@ fn field(
     register: (&String, &model::register::Register),
     addressable: (&String, &model::addressable::Addressable),
     peripheral: (&String, &model::peripheral::Peripheral),
-    machine: &model::machine::Machine,
+    thread_group: &model::thread_group::ThreadGroup,
     writer: &mut BufWriter<File>,
 ) -> Result<()> {
     templates::documentation_block_described(writer, 3, 6, "Field", register.0, register.1)?;
@@ -255,7 +255,7 @@ fn field(
             "LoadStoreField<rvbl_uint{}_t, register_type>",
             register
                 .1
-                .resolve_width(addressable.1, peripheral.1, machine)
+                .resolve_width(addressable.1, peripheral.1, thread_group)
                 .unwrap_or(0)
         ),
         field.0,
@@ -263,11 +263,11 @@ fn field(
             "{{*this, {}, {}}}",
             field
                 .1
-                .resolve_position(register.1, addressable.1, peripheral.1, machine)
+                .resolve_position(register.1, addressable.1, peripheral.1, thread_group)
                 .unwrap_or(0),
             field
                 .1
-                .resolve_length(register.1, addressable.1, peripheral.1, machine)
+                .resolve_length(register.1, addressable.1, peripheral.1, thread_group)
                 .unwrap_or(0)
         )),
         true,

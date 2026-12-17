@@ -14,7 +14,7 @@ use std::io::{BufWriter, Result};
 pub fn generate_peripheral(
     generator: &AsciiDocGenerator,
     peripheral: &model::peripheral::Peripheral,
-    machine: &model::machine::Machine,
+    thread_group: &model::thread_group::ThreadGroup,
     writer: &mut BufWriter<File>,
 ) -> Result<()> {
     templates::section(
@@ -33,7 +33,7 @@ pub fn generate_peripheral(
                 .map(|(k, r)| (k.clone(), r.dereference().clone()))
                 .collect::<HashMap<String, model::addressable::Addressable>>(),
             peripheral,
-            machine,
+            thread_group,
             writer,
             3,
         )?;
@@ -51,10 +51,10 @@ pub fn generate_peripheral(
 pub fn generate(
     generator: &AsciiDocGenerator,
     peripheral: &model::peripheral::Peripheral,
-    machine: &model::machine::Machine,
+    thread_group: &model::thread_group::ThreadGroup,
 ) -> Result<()> {
     let file = File::create("model.adoc")?;
     let mut writer = BufWriter::new(file);
 
-    generate_peripheral(generator, peripheral, machine, &mut writer)
+    generate_peripheral(generator, peripheral, thread_group, &mut writer)
 }

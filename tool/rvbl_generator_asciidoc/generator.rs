@@ -35,7 +35,7 @@ impl AsciiDocGenerator {
         self: &AsciiDocGenerator,
         addressables: &HashMap<String, model::addressable::Addressable>,
         peripheral: &model::peripheral::Peripheral,
-        machine: &model::machine::Machine,
+        thread_group: &model::thread_group::ThreadGroup,
         writer: &mut BufWriter<File>,
         level: usize,
     ) -> Result<()> {
@@ -67,7 +67,7 @@ impl AsciiDocGenerator {
                         registers,
                         addressable,
                         peripheral,
-                        machine,
+                        thread_group,
                         writer,
                         level + 1,
                     )?;
@@ -130,13 +130,13 @@ impl AsciiDocGenerator {
         registers: &HashMap<String, model::referenceable::Referenceable<model::register::Register>>,
         addressable: &model::addressable::Addressable,
         peripheral: &model::peripheral::Peripheral,
-        machine: &model::machine::Machine,
+        thread_group: &model::thread_group::ThreadGroup,
         writer: &mut BufWriter<File>,
         level: usize,
     ) -> Result<()> {
         for (name, register) in registers.iter().map(|(k, r)| (k, r.dereference())) {
             let width = register
-                .resolve_width(addressable, peripheral, machine)
+                .resolve_width(addressable, peripheral, thread_group)
                 .map_err(|_| Error::from(ErrorKind::InvalidData))?;
 
             templates::section(writer, level, format!("Register {}", name).as_str())?;
@@ -174,6 +174,9 @@ impl AsciiDocGenerator {
 
             if let Some(indexing) = &register.indexing {
                 let dimension = indexing.dimensions.iter().next().unwrap();
+                let stride = dimension
+                    .resolve_stride(&register, addressable, peripheral, thread_group)
+                    .map_err(|_| Error::from(ErrorKind::InvalidData))?;
 
                 templates::horizontal_list(
                     writer,
@@ -201,10 +204,10 @@ impl AsciiDocGenerator {
 
             for (name, field) in register.fields.iter().map(|(k, r)| (k, r.dereference())) {
                 let position = field
-                    .resolve_position(&register, addressable, peripheral, machine)
+                    .resolve_position(&register, addressable, peripheral, thread_group)
                     .map_err(|_| Error::from(ErrorKind::InvalidData))?;
                 let length = field
-                    .resolve_length(&register, addressable, peripheral, machine)
+                    .resolve_length(&register, addressable, peripheral, thread_group)
                     .map_err(|_| Error::from(ErrorKind::InvalidData))?;
 
                 templates::section(writer, level + 1, format!("Field {}", name).as_str())?;
@@ -230,25 +233,39 @@ impl AsciiDocGenerator {
 }
 
 impl Generator for AsciiDocGenerator {
-    fn generate(&self, machine: &model::machine::Machine) -> Result<()> {
-        let file = File::create("model.adoc").unwrap();
+    fn generate(&self, thread_group: (&String, &model::thread_group::ThreadGroup)) -> Result<()> {
+        let file = File::create(format!("{}.adoc", thread_group.0)).unwrap();
         let mut writer = BufWriter::new(file);
 
-        templates::section(&mut writer, 1, format!("Machine {}", machine.name).as_str())?;
+        templates::section(
+            &mut writer,
+            1,
+            format!("Machine {}", thread_group.0).as_str(),
+        )?;
 
         templates::paragraph(&mut writer, &r"Quintauris GmbH".to_string())?;
         templates::new_line(&mut writer)?;
 
-        templates::paragraph_optional(&mut writer, &machine.resolve_description())?;
+        templates::paragraph_optional(&mut writer, &thread_group.1.resolve_description())?;
         templates::new_line(&mut writer)?;
 
-        for peripheral in machine.peripherals.iter().map(|(_, r)| r.dereference()) {
-            targets::peripheral::generate_peripheral(self, &peripheral, machine, &mut writer)?;
+        for peripheral in thread_group
+            .1
+            .peripherals
+            .iter()
+            .map(|(_, r)| r.dereference())
+        {
+            targets::peripheral::generate_peripheral(
+                self,
+                &peripheral,
+                thread_group.1,
+                &mut writer,
+            )?;
         }
 
-        if !machine.parameters.is_empty() {
+        if !thread_group.1.parameters.is_empty() {
             templates::section(&mut writer, 2, "Parameters")?;
-            self.parameters(&machine.parameters, &mut writer, 2)?;
+            self.parameters(&thread_group.1.parameters, &mut writer, 2)?;
         }
 
         writer.flush()?;
@@ -256,7 +273,10 @@ impl Generator for AsciiDocGenerator {
         Ok(())
     }
 
-    fn byproducts(&self, _machine: &model::machine::Machine) -> Vec<PathBuf> {
-        return vec![PathBuf::from("model.adoc")];
+    fn byproducts(
+        &self,
+        thread_group: (&String, &model::thread_group::ThreadGroup),
+    ) -> Vec<PathBuf> {
+        return vec![PathBuf::from(format!("{}.adoc", thread_group.0))];
     }
 }
