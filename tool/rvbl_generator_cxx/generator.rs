@@ -43,6 +43,7 @@ impl Generator for CxxGenerator {
 
         paths.insert("include/rvbl/machine/rvbl_machine.hpp".to_string());
         paths.insert("include/rvbl/machine/rvbl_configuration.hpp".to_string());
+        paths.insert(format!("include/rvbl/machine/rvbl_{}.hpp", thread_group.0));
         paths.insert("source/rvbl_machine_instances.cxx".to_string());
 
         for peripheral_name in thread_group.1.peripherals.keys().chain([thread_group.0]) {

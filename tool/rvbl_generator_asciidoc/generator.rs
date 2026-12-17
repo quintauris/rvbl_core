@@ -8,6 +8,7 @@ use std::io::{BufWriter, Result, Write};
 use std::path::PathBuf;
 
 use rvbl_model::interface::Generator;
+use rvbl_model::model::peripheral::Peripheral;
 use rvbl_model::model::{self, description::Described};
 
 use crate::{targets, templates};
@@ -234,8 +235,22 @@ impl AsciiDocGenerator {
 
 impl Generator for AsciiDocGenerator {
     fn generate(&self, thread_group: (&String, &model::thread_group::ThreadGroup)) -> Result<()> {
-        let file = File::create(format!("{}.adoc", thread_group.0)).unwrap();
+        let file = File::create("model.adoc").unwrap();
         let mut writer = BufWriter::new(file);
+        let peripheral = Peripheral {
+            name: thread_group.0.clone(),
+            base: None,
+            description: None,
+            instance: None,
+            register_size: Some(thread_group.1.word_size),
+            declarations: None,
+            addressables: thread_group.1.architecture.addressables.clone(),
+            overlappings: None,
+            parameters: None,
+            vendor: None,
+            indexing: None,
+            license: None,
+        };
 
         templates::section(
             &mut writer,
@@ -254,6 +269,7 @@ impl Generator for AsciiDocGenerator {
             .peripherals
             .iter()
             .map(|(_, r)| r.dereference())
+            .chain([peripheral].iter())
         {
             targets::peripheral::generate_peripheral(
                 self,
@@ -273,10 +289,7 @@ impl Generator for AsciiDocGenerator {
         Ok(())
     }
 
-    fn byproducts(
-        &self,
-        thread_group: (&String, &model::thread_group::ThreadGroup),
-    ) -> Vec<PathBuf> {
-        return vec![PathBuf::from(format!("{}.adoc", thread_group.0))];
+    fn byproducts(&self, _: (&String, &model::thread_group::ThreadGroup)) -> Vec<PathBuf> {
+        return vec![PathBuf::from("model.adoc")];
     }
 }

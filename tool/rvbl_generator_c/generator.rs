@@ -39,6 +39,7 @@ impl Generator for CGenerator {
 
         paths.insert("include/rvbl/machine/rvbl_machine.h".to_string());
         paths.insert("include/rvbl/machine/rvbl_configuration.h".to_string());
+        paths.insert(format!("include/rvbl/machine/rvbl_{}.h", thread_group.0));
         paths.insert("source/rvbl_machine_instances.c".to_string());
 
         for peripheral in thread_group
