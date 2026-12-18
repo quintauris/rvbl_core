@@ -6,7 +6,7 @@ use crate::templates;
 use rvbl_model::evaluator::parse_expression;
 use rvbl_model::model;
 use std::fs::File;
-use std::io::{BufWriter, Result, Write};
+use std::io::{BufWriter, Error, ErrorKind, Result, Write};
 use std::path::Path;
 use std::{format, vec};
 
@@ -18,7 +18,7 @@ fn peripheral_header_register(
     thread_group: &model::thread_group::ThreadGroup,
     mut writer: &mut BufWriter<File>,
 ) -> Result<()> {
-    let mut bit_fields: Vec<(String, String, u32, u32)> = vec![];
+    let mut bit_fields: Vec<(String, String, i64, i64)> = vec![];
     let register_integer_type = format!(
         "rvbl_uint{}_t",
         register
@@ -42,10 +42,13 @@ fn peripheral_header_register(
     if let Some(indexing) = &register.1.indexing {
         let dimension = indexing.dimensions.iter().next().unwrap();
 
-        indexing_lower_bound = parse_expression(&dimension.ranges.first().unwrap().lower);
+        indexing_lower_bound = parse_expression(&dimension.ranges.first().unwrap().lower)
+            .map_err(|_| Error::from(ErrorKind::InvalidData))?;
         indexing_upper_bound = dimension.ranges.first().unwrap().upper.clone();
         indexing_stride = match &dimension.stride {
-            Some(stride) => parse_expression(&stride),
+            Some(stride) => {
+                parse_expression(&stride).map_err(|_| Error::from(ErrorKind::InvalidData))?
+            }
             None => indexing_stride,
         }
     }
@@ -253,7 +256,12 @@ pub fn generate(
                 .as_ref()
                 .unwrap()
                 .iter()
-                .map(|(k, p)| (format!("rvbl_{}_t", p.class), format!("{}_parameter", k))),
+                .map(|(k, p)| {
+                    (
+                        format!("rvbl_{:?}_t", p.class).to_lowercase(),
+                        format!("{}_parameter", k),
+                    )
+                }),
         );
     }
 

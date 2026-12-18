@@ -5,8 +5,9 @@
 use crate::templates;
 use rvbl_model::evaluator::parse_expression_option;
 use rvbl_model::model;
+use rvbl_model::model::parameter::ParameterStage;
 use std::fs::File;
-use std::io::{BufWriter, Result, Write};
+use std::io::{BufWriter, Error, ErrorKind, Result, Write};
 use std::path::Path;
 
 pub fn generate(thread_group: (&String, &model::thread_group::ThreadGroup)) -> Result<()> {
@@ -41,24 +42,24 @@ pub fn generate(thread_group: (&String, &model::thread_group::ThreadGroup)) -> R
                 thread_group.0.as_str(),
                 format!("{:?}", parameter.class).to_lowercase().as_str(),
                 parse_expression_option(&parameter.value)
+                    .map_err(|_| Error::from(ErrorKind::InvalidData))?
                     .to_string()
                     .as_str(),
             )?,
-            "link" => templates::machine_link_parameter(
+            ParameterStage::Link => templates::machine_link_parameter(
                 &mut writer,
                 "=".repeat(2).as_str(),
                 name.as_str(),
                 thread_group.0.as_str(),
                 format!("{:?}", parameter.class).to_lowercase().as_str(),
             )?,
-            "run" => templates::machine_run_parameter(
+            ParameterStage::Run => templates::machine_run_parameter(
                 &mut writer,
                 "=".repeat(2).as_str(),
                 name.as_str(),
                 thread_group.0.as_str(),
                 &format!("{:?}", parameter.class).to_lowercase().as_str(),
             )?,
-            _ => (),
         }
     }
 

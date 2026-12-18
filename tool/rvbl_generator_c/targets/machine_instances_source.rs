@@ -46,6 +46,7 @@ pub fn generate(thread_group: &model::thread_group::ThreadGroup) -> Result<()> {
                                 .as_ref()
                                 .unwrap_or(&DEFAULT_PARAMETER_VALUE.to_string()),
                         )
+                        .unwrap_or(0)
                     }),
             );
         }

@@ -9,7 +9,7 @@ use rvbl_model::model::peripheral::Peripheral;
 use std::collections::{HashMap, HashSet};
 use std::format;
 use std::fs::File;
-use std::io::{BufWriter, Result, Write};
+use std::io::{BufWriter, Error, ErrorKind, Result, Write};
 use std::path::Path;
 
 pub fn generate(thread_group: (&String, &model::thread_group::ThreadGroup)) -> Result<()> {
@@ -67,12 +67,12 @@ pub fn generate(thread_group: (&String, &model::thread_group::ThreadGroup)) -> R
         templates::define(
             &mut writer,
             &format!("rvbl_memory_region_{}_base", &key),
-            &format!("0x{:x}", parse_expression_option(&addressable.offset)),
+            &format!("0x{:x}", offset),
         )?;
         templates::define(
             &mut writer,
             &format!("rvbl_memory_region_{}_size", &key),
-            &format!("{}", parse_expression(&addressable.size)),
+            &format!("{}", size),
         )?;
     }
 

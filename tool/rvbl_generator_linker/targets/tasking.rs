@@ -3,7 +3,7 @@
 // https://www.apache.org/licenses/LICENSE-2.0
 
 use std::fs::File;
-use std::io::{BufWriter, Result, Write};
+use std::io::{BufWriter, Error, ErrorKind, Result, Write};
 
 use rvbl_model::{
     evaluator::{parse_expression, parse_expression_option},
@@ -24,6 +24,11 @@ impl MemoryLayoutTemplate for Tasking {
         writer: &mut BufWriter<File>,
         region: (&String, &model::addressable::Addressable),
     ) -> Result<()> {
+        let offset = parse_expression_option(&region.1.offset)
+            .map_err(|_| Error::from(ErrorKind::InvalidData))?;
+        let size =
+            parse_expression(&region.1.size).map_err(|_| Error::from(ErrorKind::InvalidData))?;
+
         writeln!(
             writer,
             r#"memory {}
@@ -33,10 +38,7 @@ impl MemoryLayoutTemplate for Tasking {
   size = {:#010x};
   map(dest_offset={:#010x}, size={:#010x}, dest=bus:rv32i:main_bus);
 }}"#,
-            &region.0,
-            parse_expression(&region.1.size),
-            parse_expression_option(&region.1.offset),
-            parse_expression(&region.1.size),
+            &region.0, size, offset, size,
         )?;
         writeln!(writer)?;
 

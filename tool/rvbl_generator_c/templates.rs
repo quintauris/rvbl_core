@@ -2,7 +2,7 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // https://www.apache.org/licenses/LICENSE-2.0
 
-use std::io::{Result, Write};
+use std::io::{Error, ErrorKind, Result, Write};
 use std::path::Path;
 use std::{fs::File, io::BufWriter};
 
@@ -124,7 +124,7 @@ pub fn structure(
 pub fn bitfield(
     writer: &mut BufWriter<File>,
     name: &str,
-    items: &Vec<(&str, &str, u32)>,
+    items: &Vec<(&str, &str, i64)>,
 ) -> Result<()> {
     documentation_block(writer, &format!("=== Type `{name}`"))?;
     writeln!(writer, "struct {name} {{")?;
@@ -290,7 +290,8 @@ pub fn control_status_register(
     _: &str,
     _: i64,
 ) -> Result<()> {
-    let register_offset_parsed = evaluator::parse_expression(register_offset);
+    let register_offset_parsed = evaluator::parse_expression(&String::from(register_offset))
+        .map_err(|_| Error::from(ErrorKind::InvalidData))?;
     let target = if register_is_bitfield {
         "value.w"
     } else {

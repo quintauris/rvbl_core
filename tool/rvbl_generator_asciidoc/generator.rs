@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use std::fs::File;
-use std::io::{BufWriter, Result, Write};
+use std::io::{BufWriter, Error, ErrorKind, Result, Write};
 use std::path::PathBuf;
 
 use rvbl_model::interface::Generator;
@@ -88,13 +88,15 @@ impl AsciiDocGenerator {
         templates::table_header(writer, &self.parameters_header)?;
 
         for (name, parameter) in parameters.iter() {
+            let stage = format!("{:?}", parameter.stage);
+            let class = format!("{:?}", parameter.class);
             let description = parameter
                 .resolve_description()
                 .unwrap_or(self.default.clone());
             let cells = vec![
                 name.as_str(),
-                parameter.stage.as_str(),
-                parameter.class.as_str(),
+                stage.as_str(),
+                class.as_str(),
                 parameter.value.as_ref().unwrap_or(&self.default).as_str(),
                 description.as_str(),
             ];
@@ -156,13 +158,7 @@ impl AsciiDocGenerator {
                             None => "0",
                         },
                     ),
-                    (
-                        "Width (bits)",
-                        register
-                            .resolve_width(addressable, peripheral, machine)
-                            .to_string()
-                            .as_str(),
-                    ),
+                    ("Width (bits)", width.to_string().as_str()),
                     (
                         "Indexed",
                         match register.indexing {
@@ -190,13 +186,7 @@ impl AsciiDocGenerator {
                             "Upper bound",
                             dimension.ranges.first().unwrap().upper.as_str(),
                         ),
-                        (
-                            "Stride",
-                            dimension
-                                .resolve_stride(&register, addressable, peripheral, machine)
-                                .to_string()
-                                .as_str(),
-                        ),
+                        ("Stride", stride.to_string().as_str()),
                     ],
                 )?;
             }
